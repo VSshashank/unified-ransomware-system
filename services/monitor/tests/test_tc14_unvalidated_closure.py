@@ -85,7 +85,12 @@ def test_tc14_the_registry_still_has_exactly_eleven_unvalidated_formats():
         "xz",
         "zstd",
     ]
-    assert len(containers.VALIDATED_FORMATS) == 6
+    # Seven since 2026-12-11: bare zlib was registered *with* a validator (git's
+    # loose objects), so the eleven unvalidated formats are unchanged and the
+    # decided set grew by one. Eight the same day: OLE compound files (legacy
+    # Office, from Govdocs1), likewise registered with a validator. Ten the
+    # same day: git's packfile and pack index, after the benign soak (§27).
+    assert len(containers.VALIDATED_FORMATS) == 10
 
 
 @pytest.mark.parametrize("fmt", UNVALIDATED)

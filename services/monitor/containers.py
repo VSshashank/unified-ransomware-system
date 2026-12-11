@@ -65,6 +65,7 @@ bytes, and nothing inflates more than _GZIP_PROBE_OUTPUT bytes.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import struct
 import zlib
@@ -206,6 +207,108 @@ def _validate_gzip(head: bytes, tail: bytes, size: int) -> str:
     # is the pass condition rather than "reached the end". It still has to have
     # produced something, or a file that is all header would pass.
     return VALID if (produced or decompressor.eof) else FORGED
+
+
+# ----------------------------------------------------------------------- zlib
+
+def _validate_zlib(head: bytes, tail: bytes, size: int) -> str:
+    """A bare RFC 1950 stream: header checksum, then the same bounded inflate.
+
+    Same posture as gzip, for the same reason. The two header bytes are only
+    two bytes; what costs an encryptor something is emitting a deflate stream
+    that inflates. No INCOMPLETE state: the Adler-32 trailer is only checked
+    when the whole stream fits in the sample, so a truncated stream reads VALID.
+
+    What this does not stop, stated: `zlib.compress(ciphertext)` is a real
+    stream and passes, exactly as `gzip.compress(ciphertext)` already does.
+    Under the deployed `legacy` policy both are exempted; the `ratio` policy's
+    compression-yield clause is what catches them (COMPRESSION_MEASURED_FORMATS).
+    """
+    if len(head) < 6:  # 2-byte header + a minimal block + 4-byte Adler-32
+        return FORGED
+    if head[0] & 0x0F != 8 or ((head[0] << 8) | head[1]) % 31 or head[1] & 0x20:
+        return FORGED  # not deflate, bad header checksum, or a preset dictionary
+
+    decompressor = zlib.decompressobj(zlib.MAX_WBITS)
+    produced = decompressor.decompress(head[:_GZIP_PROBE_BYTES], _GZIP_PROBE_OUTPUT)
+    return VALID if (produced or decompressor.eof) else FORGED
+
+
+# ------------------------------------------------------------------------ ole
+
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_OLE_SPECIAL_SECTORS = {0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD, 0xFFFFFFFC}  # free, end, FAT, DIFAT
+
+
+def _validate_ole(head: bytes, tail: bytes, size: int) -> str:
+    """A Compound File Binary ([MS-CFB]): legacy .doc, .xls, .ppt, .msi, .msg.
+
+    Registered because Govdocs1's real documents showed what leaving it out
+    costs: 92 of 971 files flagged by the rule, every one an OLE file (or a
+    Flash file), 67 of them PowerPoint decks of compressed pictures
+    (2026-12-11).
+
+    Three things are checked, and the second and third are the ones an encryptor
+    pays for. (1) The 512-byte header's fixed fields. (2) Every FAT sector the
+    header lists that lies inside the head or tail sample: each entry must be a
+    sector inside the file or one of the four special values; a sector of
+    ciphertext is 128 or 1,024 random 32-bit words and essentially none pass.
+    (3) The first directory entry, if it lies in a sample, must be the root
+    storage (object type 5, a red/black colour flag, an even name length of at
+    most 64 bytes). The root's *name* is not checked: real files in Govdocs1
+    store it as "R", not "Root Entry". At least one of (2) and (3) must be
+    reachable. A header-preserving encryptor that keeps 512 bytes keeps the
+    header and loses (2) and (3), and is FORGED.
+
+    What this does not stop, stated: an encryptor that keeps the header, the FAT
+    and the directory intact and encrypts only stream contents leaves a VALID
+    compound file, and under the deployed `legacy` policy a VALID container is
+    exempt. That is format-aware encryption, the same class as an encrypted
+    member inside a valid ZIP. When neither a FAT sector nor the directory lies
+    in the samples the answer is FORGED, not UNVALIDATED: `legacy` exempts any
+    header that is not FORGED, so "could not look" would hand the exemption to
+    a header-preserving encryptor - the behaviour before registration, where
+    such a file was judged on its entropy alone, is the safe one.
+    """
+    if len(head) < 512 or not head.startswith(_OLE_MAGIC):
+        return FORGED
+    _minor, major, order, shift, mini_shift = struct.unpack_from("<HHHHH", head, 24)
+    if order != 0xFFFE or (major, shift) not in ((3, 9), (4, 12)) or mini_shift != 6:
+        return FORGED
+    if head[34:40] != b"\x00" * 6 or struct.unpack_from("<I", head, 56)[0] != 4096:
+        return FORGED
+    fat_count, first_dir = struct.unpack_from("<II", head, 44)
+    sector = 1 << shift
+    sectors = max(0, (size - sector + sector - 1) // sector)  # sectors after the header
+    fat_sectors = struct.unpack_from("<109I", head, 76)[:min(fat_count, 109)]
+    if fat_count == 0 or first_dir >= sectors or any(f >= sectors for f in fat_sectors):
+        return FORGED
+
+    def read(offset: int, length: int) -> bytes | None:
+        if offset + length <= len(head):
+            return head[offset:offset + length]
+        tail_start = size - len(tail)
+        if offset >= tail_start and offset + length <= size:
+            return tail[offset - tail_start:offset - tail_start + length]
+        return None
+
+    checked = 0
+    per_sector = sector // 4
+    for fat_sector in fat_sectors:
+        fat = read((fat_sector + 1) * sector, sector)
+        if fat is None:
+            continue
+        checked += 1
+        entries = struct.unpack(f"<{per_sector}I", fat)
+        if any(e >= sectors and e not in _OLE_SPECIAL_SECTORS for e in entries):
+            return FORGED
+    root = read((first_dir + 1) * sector, 128)
+    if root is not None:
+        checked += 1
+        name_length, object_type, colour = struct.unpack_from("<HBB", root, 64)
+        if object_type != 5 or colour > 1 or name_length > 64 or name_length % 2:
+            return FORGED
+    return VALID if checked else FORGED
 
 
 # ------------------------------------------------------------------------ png
@@ -373,11 +476,218 @@ def _validate_iso_bmff(head: bytes, tail: bytes, size: int) -> str:
     return VALID if boxes >= 2 else FORGED
 
 
+# ------------------------------------------------------------------- git pack
+
+# A git packfile: "PACK", a version, an object count, the objects, then a SHA-1
+# of everything before it. Before this was registered the benign soak flagged
+# about 1,830 pack and index writes an hour, and suspended git once an hour
+# (docs/LIMITATIONS.md §27).
+_GIT_PACK_MAGIC = b"PACK"
+_GIT_IDX_MAGIC = b"\xfftOc"
+_GIT_SHA1 = 20
+# Object types 1-4 are commit, tree, blob, tag; 6 and 7 are the two deltas.
+# 0 and 5 are never written.
+_GIT_OBJECT_TYPES = frozenset({1, 2, 3, 4, 6, 7})
+_GIT_OFS_DELTA, _GIT_REF_DELTA = 6, 7
+# The most inflation one validation may do. A pack of ordinary source inflates
+# 3-5x, so a full 1 MiB sample stays well inside this; a pack whose first
+# megabyte inflates past it is not walked further (see the limits below).
+_GIT_INFLATE_BUDGET = 16 * 1024 * 1024
+_GIT_INFLATE_STEP = 1024 * 1024
+_GIT_FEED_BYTES = 64 * 1024
+
+
+def _git_inflate(data: bytes, pos: int, declared: int, budget: list[int]) -> int | None:
+    """Inflate one object's zlib stream starting at `pos`.
+
+    Returns the offset just past the stream, -1 if the data ran out first (a
+    file still being written), or None if the stream is not one: a bad zlib
+    header, a deflate error, or an inflated length that is not the length the
+    object header declared.
+    """
+    if pos + 2 > len(data):
+        return -1
+    if data[pos] & 0x0F != 8 or ((data[pos] << 8) | data[pos + 1]) % 31:
+        return None
+    decompressor = zlib.decompressobj()
+    produced = 0
+    cursor = pos
+    pending = b""
+    while not decompressor.eof:
+        if not pending:
+            if cursor >= len(data):
+                return -1
+            pending = data[cursor:cursor + _GIT_FEED_BYTES]
+            cursor += len(pending)
+        out = decompressor.decompress(pending, _GIT_INFLATE_STEP)
+        pending = decompressor.unconsumed_tail
+        produced += len(out)
+        budget[0] -= len(out)
+        if produced > declared:
+            return None
+        if budget[0] < 0:
+            raise _GitBudgetSpent
+    if produced != declared:
+        return None
+    return cursor - len(decompressor.unused_data) - len(pending)
+
+
+class _GitBudgetSpent(Exception):
+    pass
+
+
+def _validate_git_pack(head: bytes, tail: bytes, size: int) -> str:
+    """Walk every object in the sample: header, delta base, inflated length.
+
+    Whole file in hand (anything up to the 1 MiB head sample, which is most
+    packs a working copy writes): a pack whose trailing SHA-1 matches is VALID
+    outright. Otherwise the objects are walked from the start. Each must carry
+    a real type, inflate as zlib, and inflate to exactly the length its header
+    declares; a delta's base offset must point back inside the pack. Ciphertext
+    fails one of those on its first object. Data that simply stops part-way -
+    `git index-pack` receiving a clone, `pack-objects` during gc - is
+    INCOMPLETE; a complete walk with a wrong or missing trailer is FORGED.
+
+    Limits, stated: a pack larger than the head sample is walked over the head
+    only, and the SHA-1 cannot be checked without reading all of it, so a pack
+    whose first megabyte is intact and whose remainder was encrypted reads
+    VALID - the same first-megabyte limit as the entropy sample itself. A walk
+    that spends _GIT_INFLATE_BUDGET stops and is judged on what it saw.
+    """
+    if head[:4] != _GIT_PACK_MAGIC:
+        return FORGED
+    if len(head) >= 8 and struct.unpack(">I", head[4:8])[0] not in (2, 3):
+        return FORGED
+    if len(head) < 12:
+        return INCOMPLETE  # git has not finished writing its own 12-byte header
+    count = struct.unpack(">I", head[8:12])[0]
+    whole = size <= len(head)
+    data = head[:size] if whole else head
+    if whole and size >= 12 + _GIT_SHA1 and \
+            hashlib.sha1(data[:-_GIT_SHA1]).digest() == data[-_GIT_SHA1:]:
+        return VALID
+
+    budget = [_GIT_INFLATE_BUDGET]
+    pos, walked = 12, 0
+    try:
+        while walked < count:
+            start = pos
+            if pos >= len(data):
+                return INCOMPLETE if whole else VALID
+            byte = data[pos]
+            kind = (byte >> 4) & 7
+            declared, shift = byte & 0x0F, 4
+            pos += 1
+            while byte & 0x80:
+                if pos >= len(data):
+                    return INCOMPLETE if whole else VALID
+                byte = data[pos]
+                declared |= (byte & 0x7F) << shift
+                shift += 7
+                pos += 1
+                if shift > 70:
+                    return FORGED
+            if kind not in _GIT_OBJECT_TYPES:
+                return FORGED
+            if kind == _GIT_OFS_DELTA:
+                if pos >= len(data):
+                    return INCOMPLETE if whole else VALID
+                byte = data[pos]
+                distance = byte & 0x7F
+                pos += 1
+                while byte & 0x80:
+                    if pos >= len(data):
+                        return INCOMPLETE if whole else VALID
+                    byte = data[pos]
+                    distance = ((distance + 1) << 7) | (byte & 0x7F)
+                    pos += 1
+                if distance == 0 or distance > start - 12:
+                    return FORGED  # a base before the first object, or itself
+            elif kind == _GIT_REF_DELTA:
+                pos += _GIT_SHA1
+            end = _git_inflate(data, pos, declared, budget)
+            if end is None:
+                return FORGED
+            if end == -1:
+                return INCOMPLETE if whole else VALID
+            pos = end
+            walked += 1
+    except _GitBudgetSpent:
+        return VALID if walked else INCOMPLETE
+    if not whole:
+        return VALID
+    remaining = len(data) - pos
+    if remaining < _GIT_SHA1:
+        return INCOMPLETE  # every object written, the trailer not yet
+    # Every declared object parsed and the trailer is there, but the SHA-1
+    # check at the top already failed: altered bytes, or extra bytes after it.
+    return FORGED
+
+
+def _validate_git_idx(head: bytes, tail: bytes, size: int) -> str:
+    """A version-2 pack index: fan-out table, sorted names, checksummed.
+
+    The fan-out table is 256 cumulative counts and must never decrease; its
+    last entry is the object count N, which fixes the file's length up to the
+    large-offset table. The N object names that follow must be strictly
+    ascending and each must sit in the fan-out bucket its first byte names.
+    With the whole file in hand the trailing SHA-1 settles it. Ciphertext
+    breaks the monotone fan-out within its first few entries.
+
+    An index still being written (git writes it in one pass to a temporary
+    file) is INCOMPLETE when everything present checks out. Limit, stated: past
+    the head sample only the length arithmetic is checked.
+    """
+    if head[:4] != _GIT_IDX_MAGIC:
+        return FORGED
+    if len(head) < 8:
+        return INCOMPLETE
+    if struct.unpack(">I", head[4:8])[0] != 2:
+        return FORGED
+    present = min(256, (min(len(head), size) - 8) // 4)
+    fanout = struct.unpack(f">{present}I", head[8:8 + 4 * present])
+    if any(b < a for a, b in zip(fanout, fanout[1:])):
+        return FORGED
+    if present < 256:
+        return INCOMPLETE  # shorter than its own fan-out table, and what is there is monotone
+    count = fanout[-1]
+    minimum = 8 + 1024 + count * (_GIT_SHA1 + 4 + 4) + 2 * _GIT_SHA1
+    complete = size >= minimum
+    if complete and ((size - minimum) % 8 or (size - minimum) // 8 > count):
+        return FORGED
+    whole = size <= len(head)
+    data = head[:size] if whole else head
+
+    names_at = 8 + 1024
+    available = min(count, max(0, (len(data) - names_at) // _GIT_SHA1))
+    previous = None
+    for i in range(available):
+        name = data[names_at + i * _GIT_SHA1:names_at + (i + 1) * _GIT_SHA1]
+        if previous is not None and name <= previous:
+            return FORGED
+        bucket = name[0]
+        if not (fanout[bucket - 1] if bucket else 0) <= i < fanout[bucket]:
+            return FORGED
+        previous = name
+
+    if whole and complete:
+        if hashlib.sha1(data[:-_GIT_SHA1]).digest() != data[-_GIT_SHA1:]:
+            return FORGED
+        return VALID
+    if whole:
+        return INCOMPLETE
+    return VALID
+
+
 # -------------------------------------------------------------------- dispatch
 
 _VALIDATORS = {
     "zip": _validate_zip,
     "gzip": _validate_gzip,
+    "zlib": _validate_zlib,
+    "ole": _validate_ole,
+    "git-pack": _validate_git_pack,
+    "git-idx": _validate_git_idx,
     "png": _validate_png,
     "jpeg": _validate_jpeg,
     "pdf": _validate_pdf,
@@ -474,7 +784,10 @@ COMPRESSION_YIELD_THRESHOLD = 0.95
 # compressors: a noisy photograph is genuinely explained by JPEG, and a PNG of
 # noise is a real PNG whose deflate could not help it. Holding those to a
 # compression ratio would call the format a liar for doing its job.
-COMPRESSION_MEASURED_FORMATS = frozenset({"zip", "gzip"})
+COMPRESSION_MEASURED_FORMATS = frozenset({"zip", "gzip", "zlib"})
+
+# wbits for zlib.decompressobj: gzip framing, or a bare zlib stream.
+_STREAM_WBITS = {"gzip": 16 + zlib.MAX_WBITS, "zlib": zlib.MAX_WBITS}
 
 
 def _zip_declared_sizes(tail: bytes) -> tuple[int, int, bool, int]:
@@ -504,7 +817,7 @@ def _zip_declared_sizes(tail: bytes) -> tuple[int, int, bool, int]:
     return compressed, uncompressed, declares, members
 
 
-def _gzip_yield(head: bytes) -> tuple[float | None, str]:
+def _gzip_yield(head: bytes, container: str = "gzip") -> tuple[float | None, str]:
     """Bytes produced per byte consumed by a bounded inflate of the head.
 
     `_validate_gzip` already runs this inflate to prove the stream is real; this
@@ -513,9 +826,9 @@ def _gzip_yield(head: bytes) -> tuple[float | None, str]:
     over anything compressible returns several.
     """
     consumed_input = head[:_GZIP_PROBE_BYTES]
-    if len(consumed_input) < 18:
-        return None, "member shorter than a gzip header and trailer"
-    decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    if len(consumed_input) < (18 if container == "gzip" else 6):
+        return None, f"member shorter than a {container} header and trailer"
+    decompressor = zlib.decompressobj(_STREAM_WBITS[container])
     produced = decompressor.decompress(consumed_input, _GZIP_PROBE_OUTPUT)
     consumed = len(consumed_input) - len(decompressor.unconsumed_tail)
     if consumed <= 0 or not produced:
@@ -575,9 +888,9 @@ def compression_evidence(
                     "no member declared usable sizes (empty, ZIP64, or the central "
                     "directory was past the tail sample)"
                 )
-        else:  # gzip
-            expansion, basis = _gzip_yield(head)
-            evidence["declares_compression"] = True  # deflate is gzip's only method
+        else:  # gzip or zlib: one deflate stream either way
+            expansion, basis = _gzip_yield(head, container)
+            evidence["declares_compression"] = True  # deflate is the only method
             evidence["basis"] = basis
             if expansion:
                 ratio = 1.0 / expansion
@@ -650,8 +963,8 @@ def _zip_first_member_payload(head: bytes) -> tuple[bytes | None, str]:
     return None, f"compression method {method} is not one this reads"
 
 
-def _gzip_member_payload(head: bytes) -> tuple[bytes | None, str]:
-    decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+def _gzip_member_payload(head: bytes, container: str = "gzip") -> tuple[bytes | None, str]:
+    decompressor = zlib.decompressobj(_STREAM_WBITS[container])
     produced = decompressor.decompress(head[:_GZIP_PROBE_BYTES], _INNER_PROBE_BYTES)
     if not produced:
         return None, "the deflate stream produced nothing"
@@ -683,7 +996,7 @@ def inner_content_evidence(
         payload, basis = (
             _zip_first_member_payload(head)
             if container == "zip"
-            else _gzip_member_payload(head)
+            else _gzip_member_payload(head, container)
         )
         evidence["basis"] = basis
         if payload is None:

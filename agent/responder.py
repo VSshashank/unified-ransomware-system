@@ -278,6 +278,10 @@ class Responder:
         """Snapshot, gather evidence, then kill or resume. Target is frozen."""
         record: dict[str, Any] = {
             "incident_id": incident, "process_id": pid, "process_image": image,
+            # The file whose verdict caused the suspension. Without it a reader
+            # of the ledger can only tie a suspension to its cause by PID, and
+            # Windows reuses PIDs within seconds.
+            "file_path": event.get("file_path"),
             "started_at": utc_now(),
         }
         try:

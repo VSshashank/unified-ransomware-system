@@ -35,6 +35,7 @@ from watchdog.observers import Observer
 from watchdog.observers.polling import PollingObserver
 
 import attribution
+import escalation
 import pipeline
 from admissibility import adjudicate
 from attribution import attributor, build_source
@@ -55,12 +56,33 @@ from detection import (
     looks_unreadable,
     measure,
     read_magic,
+    consistent_sample,
     sample_file,
     sha256_file,
 )
 from pe_features import suspicious_api_names
 from pe_features import extract_pe_features as _extract_pe_features
 from suppression import TrainingMode, Whitelist
+
+
+def _escalate(verdict: dict, entropy: float, size: int, magic: bytes,
+              container_valid, statistics: dict) -> tuple[dict, dict | None]:
+    """Ask the behavioural model about a file the rule passed (escalation.py).
+
+    The payload is built from the same keys, with the same values, that
+    `extract_features` returns and that the real-file model was trained on, so
+    the model sees here exactly what it saw in training.
+    """
+    payload = {
+        "shannon_entropy": entropy,
+        "file_size": size,
+        "magic_bytes": magic[:4].hex().upper() if magic else "UNKNOWN",
+        "container_format": verdict.get("container_format"),
+        "container_valid": container_valid,
+        "ransom_extension": verdict.get("ransom_extension"),
+        **statistics,
+    }
+    return escalation.consider(verdict, payload)
 
 
 def pe_imports_count(path: str) -> int:
@@ -305,7 +327,7 @@ def extract_features(path: str) -> dict:
     # file with bytes in it, the remaining reads would each wait the same budget
     # to reach the same empty result, so they are told not to.
     readable = not looks_unreadable(magic, size)
-    head, tail = sample_file(path, size, retry=readable)
+    magic, size, head, tail = consistent_sample(path, magic, size, retry=readable)
     entropy, statistics = measure(head)
     validation_state = container_status(head, tail, identify_container(magic), size)
     container_valid = tristate(validation_state)
@@ -324,6 +346,7 @@ def extract_features(path: str) -> dict:
         inner_content=inner,
         container_status=validation_state,
     )
+    verdict, model_record = _escalate(verdict, entropy, size, magic, container_valid, statistics)
     return {
         "shannon_entropy": entropy,
         "file_size": size,
@@ -338,6 +361,7 @@ def extract_features(path: str) -> dict:
         "suspicious": verdict["suspicious"],
         "verdict": verdict["verdict"],
         "signal": verdict["signal"],
+        "model_escalation": model_record,
         # Normalised 0-1 view of entropy; the dashboard reads this as "how
         # encrypted-looking is it".
         "modification_rate": round(min(1.0, entropy / 8.0), 2),
@@ -440,7 +464,7 @@ def handle_event(path: str, event_type: str,
     # what the dashboard banner was doing. `sample_file` adds a bounded tail
     # read for the structural check, and only for files larger than the leading
     # sample; smaller ones are already entirely in hand.
-    head, tail = sample_file(path, size, retry=readable)
+    magic, size, head, tail = consistent_sample(path, magic, size, retry=readable)
     entropy, statistics = measure(head)
     # Structural validation: does the file have the format its header declares?
     # Taken once by name - VALID / FORGED / INCOMPLETE / UNVALIDATED /
@@ -475,6 +499,12 @@ def handle_event(path: str, event_type: str,
         inner_content=inner,
         container_status=validation_state,
     )
+    # Rule OR model (escalation.py). Before training mode observes the verdict,
+    # so a file the model escalates is never learned as a benign baseline, and
+    # before suppression, so an operator rule is adjudicated against the
+    # escalated verdict like any other. Inside the latency measurement, because
+    # it is detection work and the budget should say what it costs.
+    verdict, model_record = _escalate(verdict, entropy, size, magic, container_valid, statistics)
     # Hashing a file we could not read only pays the retry cost again to reach
     # the same None, and it is on the sub-100ms detection path.
     file_hash = sha256_file(path) if readable else None
@@ -531,6 +561,10 @@ def handle_event(path: str, event_type: str,
         # against - the three rules that collapse to "suspected_encryption"
         # differ by an order of magnitude in what it costs to evade them.
         "signal": verdict["signal"],
+        # What the behavioural model said about a file the rule passed, and
+        # whether that escalated it. Null when escalation is off or the rule
+        # had already flagged the file.
+        "model_escalation": model_record,
         "suppressed_by": suppression,
         # The whole adjudication, present whenever any rule matched - including
         # one that was outranked and left the alert standing. A suppression that
@@ -723,6 +757,7 @@ def health() -> dict:
         "service": "monitor",
         "monitoring": _observer is not None and _observer.is_alive(),
         "entropy_threshold": ENTROPY_THRESHOLD,
+        "model_escalation": escalation.status(),
     }
 
 

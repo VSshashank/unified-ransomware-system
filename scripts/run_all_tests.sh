@@ -97,9 +97,18 @@ run_group() {
 echo "suite: one group per importable root, as .github/workflows/tests.yml runs them"
 echo
 
+# The monitor's wall-clock latency targets first, in a process of their own,
+# while the CPU is rested. On a laptop that clocks down under sustained load
+# they measure the host's thermal state by the end of the monitor group: p95
+# 38 ms alone, 77-112 ms at the end of it (2026-12-11). Then the monitor group
+# without them, so each test runs exactly once.
+run_group "services/monitor (latency)" "services/monitor" -m latency
+
 # The workflow's matrix, in its order.
 for svc in gateway ledger monitor ml-engine response; do
-    if [ -d "services/$svc" ]; then
+    if [ "$svc" = monitor ] && [ -d "services/$svc" ]; then
+        run_group "services/$svc" "services/$svc" -m "not latency"
+    elif [ -d "services/$svc" ]; then
         run_group "services/$svc" "services/$svc"
     else
         printf '%-24s %s\n' "services/$svc" "MISSING - CI runs this group"

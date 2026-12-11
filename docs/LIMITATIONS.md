@@ -673,6 +673,371 @@ inspection is the wrong axis, and provenance is the one that is not.
 
 ---
 
+## 23. Microsoft Defender catches the only long-lived encryptor in this corpus
+
+NextronSystems' `ransomware-simulator` is the one member of the attack corpus
+whose writer stays alive long enough for a response to reach it — one process,
+10,001 documents, a ransom note and a shadow-copy deletion. It could not be
+run.
+
+On a clean Windows 11 Enterprise Evaluation guest with default settings,
+Microsoft Defender identifies it on sight and blocks every read of the file:
+
+```
+Get-MpThreat
+  ThreatName : Ransom:Win64/GoHive.PAA!MTB
+  Resources  : file:_C:\Users\urds\AppData\Local\URDS\tools\quickbuck.exe
+
+[IO.File]::OpenRead($p)
+  Operation did not complete successfully because the file contains a virus
+  or potentially unwanted software.
+```
+
+Two detections, 73 seconds apart, and the arm reported `damaged 0/0`: the
+simulator was started, could not read its own image, and did nothing.
+
+**This is recorded as a limit and not worked around.** Running it needs
+real-time protection disabled or a path exclusion added, and neither is a
+change this project makes to a machine's malware protection on its own
+initiative — in a virtual machine or anywhere else. The decision belongs to
+whoever owns the machine.
+
+Three things follow, and the third is the uncomfortable one.
+
+* **The bound in the build plan — a third-party encryptor suspended within 20
+  files and 2 seconds — has no arm left to demonstrate it on this corpus.** It
+  is reported as not met, in `reports/phase5_attack_corpus.json` under
+  `a_third_party_encryptor_was_suspended_within_bounds`.
+* **The detection is a point in the simulator's favour as a corpus member.** A
+  tool that a commercial engine classifies as ransomware on its file contents
+  alone is a more realistic adversary than anything this project would have
+  written, which is the whole reason for using it.
+* **It is also a point about where URDS sits.** The one attack in this corpus
+  that Defender stops outright is the one URDS would have had its best chance
+  against; the five it does not stop are the five that walked past URDS too, or
+  were named correctly and named too late. Nothing here establishes that URDS
+  adds detection over a default Windows install, and §9.13's exclusion of an
+  external-detector comparison is why that question stays open rather than
+  answered badly.
+
+---
+
+## 24. Recognising zlib cleared git's objects, and opened a second door of a known kind
+
+§19's false positives were git's, and on 2026-12-11 the reason was measured:
+every loose git object is a bare zlib stream (RFC 1950), the container registry
+had no entry for one, and so the rule read compressed data as encryption. On
+this repository's own objects:
+
+```
+loose objects >= 512 B, before zlib was registered    393 of 400 flagged
+                        after                            <= 2% (test_zlib_container.py)
+benign soak, rule only, one hour                       4,324 flagged file events
+```
+
+Retraining the behavioural model on 600 git objects did not fix it - the model
+still flagged 57% of held-out objects - because no feature could tell a zlib
+stream from ciphertext. Registering the format did. It is registered **with a
+validator** (header checksum, then the same bounded inflate gzip uses), so the
+eleven unvalidated formats of TC-14 are unchanged and ciphertext that happens to
+begin with one of the four zlib headers (4 in 65,536) fails the inflate and is
+flagged as a forged structure.
+
+What it does not stop, pinned by a test rather than left to be found:
+**`zlib.compress(ciphertext)` is a real zlib stream and is exempt under the
+deployed `legacy` policy.** That is not a new class of evasion -
+`gzip.compress(ciphertext)` has always been exempt for the same one-call price
+(§14, and Chapter 9's D4) - but it is a second door of that class. The `ratio`
+policy's compression-yield clause closes both, and it does not ship (D5).
+
+Measured afterwards, same host, same workloads, one hour each
+(`reports/benign_soak_*_zlib.json` against `reports/benign_soak_*.json`):
+
+```
+                              before zlib          after zlib
+rule only   flagged events    4,324                2,283 (git pack 1,575, .cab 708)
+            suspensions       11 (git, resumed)    0
+escalation  flagged events    7,147                3,740 (model 1,746, all small .pyc)
+            suspensions       17 (git, resumed)    3 (python.exe, resumed)
+kills, either run             0                    0
+```
+
+Git's loose objects no longer appear at all. Two kinds still flag and never
+suspended anything: git packfiles (`PACK` is not a recognised container) and
+makecab's `.cab` output. With escalation on, the model's flags are three
+specific pip `.pyc` files (entropy 5.4-5.7, p = 0.56-0.96) rewritten on every
+build - the 600 sampled `.pyc` of the training corpus did not include them.
+Escalation therefore still costs suspensions on this workload, and stays off by
+default. The soak's `git-gc` workload failed on a stale `index.lock` most cycles
+in all four runs, so packfile churn is under-exercised, and `npm-install` never
+ran; both are harness defects, not detector results.
+
+The cause was a label, not a feature. The `header-preserving` family keeps the
+first 512 bytes and encrypts the rest, so a 540-byte "attack" file is 95%
+original plaintext. 67 such files under 1,024 bytes were labelled ransomware,
+and the model learned that small low-entropy files are attacks. They are now
+excluded from training, as 7z-aes is, and reported separately
+(`partial_mostly_plaintext` since §26; then 15 on test, model 0%, rule 0% - no
+content detector sees them, and this is now stated rather than trained on).
+After retraining, the three pip files score 0.001-0.003 (were 0.89-0.97), and
+none of the 31,030 `.pyc` files of 512 bytes or more on the host is flagged.
+Test FPR is unchanged at 0.0138. Test recall reads 0.9890 (was 0.9839), but most
+of that change is the 15 unreachable files leaving the denominator, not a better
+model. This check is not independent: the soak pointed at these files, and 600
+of the host's `.pyc` are in the training corpus. Only another soak run with
+escalation on would be an independent check.
+
+It was run (`reports/benign_soak_escalation_on_relabel.json`, one hour, same
+workloads, agent confirmed loading model sha256 `67adb82b...`): **0 suspensions,
+0 model flags**, 2,155 rule flags (git pack 1,449, `.cab` 706), chain valid. With
+escalation on, the soak now matches the rule-only run. Still not independent of
+everything: the workloads are the same ones that found the problem, and this soak
+contains no positive control showing the model live in that hour. The previous
+soak on the same harness shows it flagging, and the agent's start record shows
+it loaded. One host, one hour, and npm-install and git-gc still do not run, so
+this is a lower bound on the benign workload, not a field false-positive rate.
+
+---
+
+## 25. Real documents: Govdocs1 found the rule blind to legacy Office
+
+The benign pool was OS and software files; user documents were thin. Govdocs1
+thread 000 (Garfinkel et al., DFRWS 2009; 981 files of US government web
+content, MD5-verified, `data/govdocs1/000`, not in git) was added. Scored
+**before** anything was trained on it, so this is an independent measurement:
+
+```
+deployed rule, 971 readable documents       92 flagged (9.5%)
+   .ppt                                      67 of 88
+   .doc                                      21 of 111
+   .swf                                       4 of 4
+   .pdf, .html, .txt, .xls, .jpg, ...         0
+deployed model (escalation)                  26 flagged
+```
+
+Every flagged document was an OLE Compound File (legacy `.doc`/`.ppt`/`.xls`)
+or Flash. OLE was not a recognised container, so a slide deck of compressed
+pictures read as ciphertext, by whole-file entropy (46) or by the block profile
+(42). OLE is now **registered with a validator** that checks the header, every
+FAT sector it can reach in the head and tail samples, and the root directory
+entry; with neither reachable it answers FORGED rather than trusting the header,
+because `legacy` exempts any header that is not FORGED. After it:
+
+```
+deployed rule, same 971 documents            5 flagged (0.5%): 4 Flash, 1 .ppt
+                                             whose FAT and directory lie
+                                             outside both samples
+header-preserving (512 B) on 259 OLE files   259 forged, 259 flagged
+```
+
+What it does not stop, pinned by `test_ole_container.py`: an encryptor that keeps
+the header, FAT and directory and encrypts stream contents leaves a valid compound
+file, exempt under `legacy` - format-aware encryption, the class of an encrypted
+member in a valid ZIP. Measured: keeping the first 4 KiB left 4 of 259 OLE files
+VALID and unflagged. Flash (`FWS`/`CWS`) is still unrecognised. One thread of a
+thousand is 981 files; it is a sample of the corpus, not the corpus.
+
+## 26. Partial encryption: four more shapes, and what generalises
+
+The partial families were `intermittent-25` and `header-preserving`, and
+leave-one-family-out recall on them was 0.62 and 0.21. Four shapes reported for
+real families were added, parameters ours: `head-4k` (first 4 KiB only, the
+"fast" mode reported for LockBit 2.0), `intermittent-10` (4 KiB every 40 KiB,
+skip-step as BlackCat/ALPHV offers), `intermittent-50`, `header-preserving-4k`.
+200 Govdocs1 documents were added as attack originals (800 in all).
+
+Retrained, held-out groups (`reports/behavioral_model_real_metrics.json`):
+
+```
+                          recall    FPR      Govdocs1 test documents
+rule                      0.8639    0.0221   FPR 0.0036, recall 0.8285
+new model                 0.9870    0.0110   FPR 0.0036, recall 0.9741
+previous model            0.9890    0.0138   (no documents in its corpus)
+
+leave-one-family-out      before    after
+  intermittent-25         0.62      1.00
+  header-preserving       0.21      0.68
+  head-4k                  -        0.86
+  intermittent-10          -        1.00
+  intermittent-50          -        0.99
+  header-preserving-4k     -        0.85
+
+trained on whole-file encryption only, scored on each partial shape:
+  0.04 - 0.57
+```
+
+Read the last two blocks together. A model that has seen no partial encryption
+does not find it (0.04-0.57); one that has seen some shapes finds a held-out
+shape far better. But the shapes are siblings - when `header-preserving` is held
+out, `header-preserving-4k` is still in training - so leave-one-family-out here
+measures generalisation to a *related* shape, not to an unrelated one. Test
+recall is not comparable across rows: the test set gained four partial families
+and 200 documents. Samples whose ciphertext is under 2,048 bytes and under half
+of what the Monitor reads (100 rows, 18 on test, model 0.11) are not trained
+on, by the rule of §24 generalised; `header-preserving-4k` does not apply to a
+file of 4 KiB or less (246 skipped - the harness refused the first build, which
+had labelled 246 unchanged files as attacks).
+
+After retraining, none of the host's 31,030 `.pyc` files is flagged, and of all
+971 Govdocs1 documents rule OR model flags 5, all already flagged by the rule.
+That last figure includes training documents and is not independent; the test
+row above is.
+
+Soaked afterwards (`reports/benign_soak_escalation_on_govdocs.json`, one hour,
+escalation on, agent confirmed loading model sha256 `8758cc32...`): **0
+suspensions, 0 model flags**, 2,194 rule flags (git pack 1,486, `.cab` 708),
+chain valid - the same as the previous model's hour. The caveats of §24 apply
+unchanged: same workloads, no positive control in the hour, `git-gc` and
+`npm-install` still not running, one host.
+
+---
+
+## 27. The agent was breaking git, and fixing that exposed a suspension
+
+**What was wrong.** Every earlier soak (§24–§26) ran `git gc` and `npm install`
+inside the protected path, and almost none of those runs did anything. `git gc`
+failed 1,905 times across six one-hour soaks (2–97 successes per hour), and
+`npm install` never ran once. The npm failure was the harness's fault: npm
+10.9.3 ignores `--prefix` here, so the script now runs npm with the target as
+its working directory. The git failure was the agent's fault. The Monitor
+opened files with Python's `open()`, which does not grant `FILE_SHARE_DELETE`.
+Git writes `x.lock` and renames it over `x`, and while the Monitor held the
+file for hashing, that rename failed. Even one `git clone` inside the
+protected path failed in 1 of 3 tries ("could not write config file …
+Permission denied"). The same clone outside the path succeeded 3 of 3 times.
+A detector that breaks the version control on the folder it protects would be
+switched off by its first user.
+
+**The fix.** `detection.open_for_read` now opens with `CreateFileW` and shares
+read, write and delete (`detection._open_shared`). A rename *of* a file the
+Monitor is reading now succeeds, and so does a delete (tests in
+`test_detection.py`). A rename *over* a file the Monitor is reading still fails,
+because Windows has no POSIX rename semantics for the replaced target. This gap
+is still open.
+
+**The re-soak** (2026-12-11, 17:22–19:23, same host, one hour each):
+
+| run | workload runs | failures | git-gc runs | npm runs | flagged file events | suspensions of our processes |
+|---|---|---|---|---|---|---|
+| rule only | 2,846 | 0 | 356 | 355 | 2,560 | 1 (reported as 0, see below) |
+| escalation on | 2,830 | 0 | 354 | 353 | 2,534 | 1 |
+
+Every workload now runs with no failures. Chain valid in both runs; the
+config was restored afterwards. Model escalation added no flags (0 in both
+runs). All flags are `static_entropy` on git packs (about 1,830 per hour) and
+`.cab` (about 710 per hour), the two unregistered formats §24 already named.
+
+**The false-positive rate is about one suspension per hour, not zero.** With
+git actually working, the agent suspended a git process once in each hour.
+Both times it suspended `libexec\git-core\git.exe`, writing pack files in
+the soak's own clone: `index-pack` during the clone at 17:22:48, and
+`pack-objects` during gc at 19:14:52. Both were resumed about 2 seconds later
+as near misses (0 and 1 corroborating signals; a kill needs 2). Nothing was
+killed. The earlier zero-suspension soaks measured a workload that mostly
+failed, so their zero is withdrawn. Git packs are flagged about 1,830 times
+an hour, and they cause a suspension only on the rare write where
+attribution resolves to a PID.
+
+**A twenty-first harness defect.** The rule-only report filed its suspension
+under "other software" and exited 0. The harness booked a suspension as its
+own only if it had launched the PID or the PID's parent. Git's writer is three
+processes down (`cmd\git.exe` → `mingw64\bin\git.exe` → `libexec\git-core\git.exe`).
+The agent log names the file, inside the soak's own workdir. The escalation
+record now carries `file_path`, and the soak books any suspension whose file
+lies in its own workdir before falling back to PIDs. The two JSON reports
+predate this fix. The corrected count for both runs is 1, read from
+`agent.log`.
+
+**What removes the suspension: git's formats, registered with validators.**
+Git's packfile (`PACK`) and its version-2 pack index (`\377tOc`) are now
+recognised containers (`git-pack`, `git-idx`), each with a structural
+validator in `containers.py`. Without validators the `legacy` policy would
+exempt any file that begins with those four bytes, which is the
+header-preserving door described in §24.
+
+- **Pack.** With the whole file in the 1 MiB head sample, a matching SHA-1
+  trailer is VALID. Otherwise every object is walked. Each one needs a real
+  type, a zlib stream that inflates to exactly its declared length, and, for a
+  delta, a base inside the pack.
+- **Index.** The fan-out table must never decrease. The object names must be
+  strictly ascending and each must sit in its fan-out bucket. The file length
+  must match the object count, and the SHA-1 trailer must match.
+- **Files still being written** (a clone's `index-pack`, gc's `pack-objects`)
+  read INCOMPLETE, and only when every byte present checks out.
+
+Measured (`tests/test_git_container.py`, 24 tests): every truncation of a pack
+or an index reads INCOMPLETE, never FORGED. Keeping 4, 512 or 4,096 bytes and
+encrypting the rest reads FORGED, and so does a single flipped bit. Every git
+pack and index on this host (26 files: 13 packs, 13 indexes) validates, at
+1 ms median and 27.5 ms worst. `reports/recf_exemption_evidence.json` has the
+two new rows (magic in front of ciphertext): both FORGED and flagged.
+Recognised formats go from 19 to 21 and validated formats from 8 to 10. The
+unvalidated count stays at 11.
+
+Three things this does not stop, each pinned in a test:
+
+1. Ciphertext wrapped in stored deflate blocks inside a well-formed pack is a
+   well-formed pack, the same class as `zlib.compress(ciphertext)` (§24).
+2. A pack larger than the 1 MiB head sample, encrypted only past that point,
+   reads VALID, because the SHA-1 cannot be checked without reading the whole
+   file. This is the same first-megabyte limit as the entropy sample. A walk
+   that spends its 16 MiB inflation budget stops and is judged on what it saw.
+3. The escalation model's features do not treat git as a container. It was
+   trained with packs counted as headerless, and changing its inputs without
+   retraining would feed it vectors it never saw.
+
+`git fetch` with thin packs rewrites a pack's header after appending objects.
+Caught between those two writes, a pack could read FORGED. Neither soak
+workload does this, so it has not been measured.
+
+**The soak with the validators** (2026-12-11, 20:06–22:07, same host, one hour
+each, with the agent restarted on the new code):
+
+| run | workload runs | failures | suspensions | flagged file events | git-pack flags | .cab flags | model flags |
+|---|---|---|---|---|---|---|---|
+| rule only | 2,861 | 0 | 0 | 692 | 18 | 674 | — |
+| escalation on | 2,870 | 0 | 0 | 715 | 13 | 702 | 0 |
+
+Both runs exited 0, and the corrected booking (escalation `file_path`, workdir
+first) found no suspension of anything. Chain valid; config restored; no
+leftovers. Git-pack flags fell from about 1,830 an hour to 13–18, and total
+flags fell by about 72%. `.cab` (no validator) is now nearly all that is left.
+
+**The 31 git-pack flags that remain: a read race in the Monitor.** In the
+agent log every one is a `tmp_pack_*` written by `git gc --aggressive`, and
+every one was "refused": the writing process had already exited, so nothing
+was suspended. Two reproductions caught no FORGED reading:
+
+- 30 plain gc runs on a scratch clone;
+- 60 runs of the soak's exact workload (a 333 MB no-hardlinks clone,
+  `gc --aggressive`), polling every temp pack. These took 267 snapshots: 188
+  VALID, 69 INCOMPLETE, 10 too short to show a header, 0 FORGED.
+
+The ledger answered it (an elevated, read-only dump of the 31 records).
+None was FORGED. All 31 read `container_format: None`,
+`validation_state: unvalidated`, "entropy 8.0 >= 7.5; no recognised container
+header". The Monitor reads a file three times: the magic bytes, then the size,
+then the 1 MiB sample. Git creates `tmp_pack_*` empty and then writes it. The
+magic read and the stat found an empty file, and by the sample read a
+megabyte of pack was there. The sample scored 8.0, and the empty magic named
+no container.
+
+Fixed: `detection.consistent_sample` takes the magic and the size from the
+same read as the sample. A file that grew past the stale size is re-sized
+from what was read, or re-stat'd and given a real tail if it is larger than
+the sample. Both detection paths in `app.py` use it. Three tests in
+`test_git_container.py` cover it, and the end-to-end one fails without the
+fix. The race is not specific to git: any file created empty and then filled
+can be scored on bytes its magic never saw. The soak has not been re-run
+since this fix.
+
+**Timing tests.** `test_detection_latency_under_100ms` and
+`test_tc11_detection_stays_within_budget_under_load` failed only late in a full
+suite run. The cause is CPU throttling on this laptop, not URDS: after 100 s
+of load on every core, with no URDS code running, p95 rose from 38 ms to 95 ms.
+Both tests now carry a `latency` marker, and `scripts/run_all_tests.sh` runs
+them first, on a rested CPU. The 100 ms target is unchanged.
+
 ## What is not claimed anywhere in this repository
 
 * That detection is complete. §6 and §7 above are open.

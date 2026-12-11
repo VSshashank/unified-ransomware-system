@@ -56,6 +56,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,6 +77,31 @@ REPORT = ROOT / "reports" / "phase5_benign_soak.json"
 #: enough that a pass finishes in seconds, large enough that compressing it is
 #: real work rather than a syscall.
 SEED_FILES = 40
+
+
+def _file_kind(path: str) -> str:
+    """A coarse label for what was flagged, for the by-kind breakdown."""
+    p = path.replace("\\", "/").lower()
+    if "/.git/objects/pack/" in p:
+        return "git pack"
+    if "/.git/objects/" in p:
+        return "git loose object"
+    if "/.git/" in p:
+        return "git other"
+    return Path(p).suffix or "(no extension)"
+
+
+def _last_agent_started(ledger_db: Path) -> dict:
+    """The newest `agent_started` block's data, or {} if there is none."""
+    import sqlite3  # noqa: PLC0415
+    try:
+        with sqlite3.connect(f"file:{ledger_db}?mode=ro", uri=True) as conn:
+            row = conn.execute(
+                "SELECT event_data FROM blocks WHERE event_type = 'agent_started' "
+                "ORDER BY id DESC LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return {}
+    return json.loads(row[0]) if row else {}
 
 
 def utc_now() -> str:
@@ -215,8 +241,18 @@ def _git_clone(workdir: Path, tools: dict) -> list[list[str]] | None:
     an hour is rude, and it is cloned **once** because the clone is 331 MB and
     the ongoing churn comes from `git-gc` repacking it afterwards.
     """
-    if list(workdir.glob("clone_*")):
-        return None
+    clones = sorted(workdir.glob("clone_*"))
+    if clones:
+        # Cloned once - unless the clone failed part-way. Then every `git gc`
+        # for the rest of the hour fails on a half-written repository, and one
+        # failure is counted hundreds of times. Re-clone, and the failed clone
+        # has already been counted once, by the run that failed.
+        probe = subprocess.run([tools["git"], "-C", str(clones[-1]), "rev-parse", "--git-dir"],
+                               capture_output=True)
+        if probe.returncode == 0:
+            return None
+        for broken in clones:
+            _force_rmtree(broken)  # git's objects are read-only; plain rmtree leaves them
     target = workdir / f"clone_{uuid.uuid4().hex[:6]}"
     return [[tools["git"], "clone", "--quiet", "--no-hardlinks",
              str(ROOT), str(target)]]
@@ -250,8 +286,13 @@ def _npm_install(workdir: Path, tools: dict) -> list[list[str]] | None:
     (target / "package.json").write_text(
         json.dumps({"name": "urds-benign", "version": "1.0.0",
                     "dependencies": {"left-pad": "1.3.0"}}), encoding="utf-8")
-    return [[tools["npm"], "install", "--prefix", str(target),
-             "--no-audit", "--no-fund", "--loglevel", "error"]]
+    # Run *in* the target rather than with `--prefix`: this host's npm 10.9
+    # (nvm4w) reads package.json from the working directory whatever --prefix
+    # says, so every install in the first six soaks failed with ENOENT and the
+    # workload never ran once. `--prefer-offline` keeps 350 installs an hour
+    # on npm's cache rather than on the registry.
+    return [([tools["npm"], "install", "--prefer-offline",
+              "--no-audit", "--no-fund", "--loglevel", "error"], target)]
 
 
 def _binary_copy(workdir: Path, tools: dict) -> list[list[str]]:
@@ -351,6 +392,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep", action="store_true",
                         help="leave the working directory in place")
     parser.add_argument("--write-report", action="store_true")
+    parser.add_argument("--report", type=Path, default=REPORT,
+                        help="where --write-report writes (default: the Phase 5 "
+                             "report; pass another path so a comparison run "
+                             "does not overwrite the run it is compared with)")
     args = parser.parse_args(argv)
 
     if platform.system() != "Windows":
@@ -401,8 +446,14 @@ def main(argv: list[str] | None = None) -> int:
     # The answer key: every process this run starts, and this process, which
     # seeds the documents the tools work on.
     answer_key: dict[int, str] = {os.getpid(): sys.executable}
+    # Every launch, with when it happened. Windows reuses PIDs at once and this
+    # soak starts ~2,000 processes an hour, so a bare PID match books an
+    # unrelated later process as ours (or ours as someone else's).
+    launches: dict[int, list[str]] = {os.getpid(): [utc_now()]}
 
     before_tip = tip_id(ledger_db)
+    escalation_at_start = _last_agent_started(ledger_db).get("model_escalation")
+    print(f"model escalation : {escalation_at_start or 'not recorded (agent predates it)'}")
     started = time.monotonic()
     deadline = started + args.minutes * 60.0
     cycle = 0
@@ -422,14 +473,18 @@ def main(argv: list[str] | None = None) -> int:
             if not commands:
                 continue
             for argv_ in commands:
+                cwd = None
+                if isinstance(argv_, tuple):  # (argv, working directory)
+                    argv_, cwd = argv_
                 try:
                     child = subprocess.Popen(argv_, stdout=subprocess.DEVNULL,
-                                             stderr=subprocess.PIPE)
+                                             stderr=subprocess.PIPE, cwd=cwd)
                 except OSError as exc:
                     workload.failures += 1
                     workload.reason = f"could not start: {exc}"
                     continue
                 answer_key[child.pid] = argv_[0]
+                launches.setdefault(child.pid, []).append(utc_now())
                 try:
                     _, err = child.communicate(timeout=300)
                 except subprocess.TimeoutExpired:
@@ -465,10 +520,25 @@ def main(argv: list[str] | None = None) -> int:
     ours_suspended, others_suspended = [], []
     for block in escalations:
         pid = block["data"].get("process_id")
-        entry = {"block": block["id"], "pid": pid,
+        parent = (block["data"].get("evidence") or {}).get("parent_pid")
+        at = str(block["data"].get("started_at") or "")
+        # Ours if this soak launched the suspended PID, or its parent, before
+        # the suspension. The parent matters: `cmd\git.exe` is a launcher that
+        # runs `mingw64\bin\git.exe` as its child, and the child is the writer.
+        # First, by where it wrote: nothing but this soak writes inside its own
+        # fresh workdir. The PID test alone filed git's `index-pack` - three
+        # levels down, cmd\git -> mingw64 git -> libexec git - under "other
+        # software" and exited 0 on a run that suspended our own clone.
+        written = str(block["data"].get("file_path") or "").lower()
+        booked = ("wrote_in_workdir" if written.startswith(ours + os.sep) else
+                  next((why for why, p in (("launched", pid), ("child_of_launched", parent))
+                        if p is not None and any(t <= at for t in launches.get(p, ()))), None))
+        entry = {"block": block["id"], "pid": pid, "parent_pid": parent,
                  "image": block["data"].get("process_image"),
-                 "decision": block["data"].get("decision")}
-        (ours_suspended if pid in answer_key else others_suspended).append(entry)
+                 "decision": block["data"].get("decision"),
+                 "entry_signal": (block["data"].get("evidence") or {}).get("entry_signal"),
+                 "booked": booked}
+        (ours_suspended if booked else others_suspended).append(entry)
 
     hours = ran_for_s / 3600.0
     chain = verify_chain(ledger_db)
@@ -496,6 +566,9 @@ def main(argv: list[str] | None = None) -> int:
              "seconds": round(w.seconds, 1), "note": w.reason}
             for w in CORPUS],
         "not_installed": NOT_INSTALLED,
+        # From the agent's own `agent_started` block: which detector this run
+        # measured. A run whose agent never recorded it measured rule-only.
+        "model_escalation": escalation_at_start,
         "answer_key_size": len(answer_key),
         "metrics": {
             "workload_runs": sum(w.runs for w in CORPUS),
@@ -507,6 +580,15 @@ def main(argv: list[str] | None = None) -> int:
             "flagged_events_per_hour": (round(len(flagged) / hours, 3)
                                         if hours > 0 else None),
             "suspensions_of_other_software": len(others_suspended),
+            # Which verdict started each suspension: "model" means rule OR
+            # model escalated a file the rule alone had passed.
+            "suspensions_by_entry_signal": dict(Counter(
+                str(e["entry_signal"]) for e in ours_suspended + others_suspended).most_common()),
+            "flagged_by_signal_and_kind": dict(Counter(
+                f'{b["data"].get("signal")} / {_file_kind(str(b["data"].get("file_path", "")))}'
+                for b in flagged).most_common()),
+            "flagged_by_signal": dict(Counter(
+                str(b["data"].get("signal")) for b in flagged).most_common()),
             "ledger_blocks": after_tip - before_tip,
             "chain_valid": chain["valid"],
         },
@@ -515,8 +597,13 @@ def main(argv: list[str] | None = None) -> int:
         "flagged_sample": [
             {"block": b["id"], "file": b["data"].get("file_path"),
              "verdict": b["data"].get("verdict"),
+             "signal": b["data"].get("signal"),
              "reason": b["data"].get("reason")}
             for b in flagged[:10]],
+        "model_flagged_sample": [
+            {"block": b["id"], "file": b["data"].get("file_path"),
+             "reason": b["data"].get("reason")}
+            for b in flagged if b["data"].get("signal") == "model"][:25],
     }
 
     print("\n" + "=" * 74)
@@ -529,6 +616,8 @@ def main(argv: list[str] | None = None) -> int:
           f"{len(ours_suspended)}  "
           f"({report['metrics']['false_positives_per_hour']}/hour)")
     print(f"  flagged file events                     : {len(flagged)}")
+    print(f"  ... by signal                           : "
+          f"{report['metrics']['flagged_by_signal']}")
     print(f"  suspensions of other software           : {len(others_suspended)}")
 
     if not args.keep:
@@ -539,9 +628,9 @@ def main(argv: list[str] | None = None) -> int:
                   f"protected path and the next run will see it")
 
     if args.write_report or os.getenv("URDS_WRITE_REPORTS"):
-        REPORT.parent.mkdir(parents=True, exist_ok=True)
-        REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(f"  wrote {REPORT}")
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(f"  wrote {args.report}")
     else:
         print("  report not written (pass --write-report)")
 

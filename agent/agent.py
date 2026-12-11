@@ -146,6 +146,12 @@ class Agent:
 
         self._original_post = transport.install(self.pipeline, self.transport)
 
+        # Before any event is judged. escalation.py reads the switch per call,
+        # so setting it here governs every verdict this agent produces.
+        os.environ["MODEL_ESCALATION"] = "1" if self.config.model_escalation else "0"
+        escalation_status = self.monitor_app.escalation.status()
+        logger.info("model escalation: %s", escalation_status)
+
         # The fan-out stays enabled so that the Monitor's own rules about what
         # reaches the ledger keep running. What changed is where the writes go.
         self.monitor_app.PIPELINE_ENABLED = True
@@ -203,6 +209,9 @@ class Agent:
                          "queue_max_per_lane": self.dispatcher.queue_max},
             "baselines_loaded": baselines,
             "attribution_window_ms": self._attribution_window_ms(),
+            # Whether rule OR model was live, and with which model. In the
+            # chain so that a measurement can prove which detector it measured.
+            "model_escalation": escalation_status,
             "ledger_db": str(self.config.ledger_db),
             "config_source": str(self.config.source) if self.config.source else None,
             "timestamp": utc_now(),

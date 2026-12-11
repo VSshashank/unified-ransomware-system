@@ -100,6 +100,12 @@ class Config:
     #: one whose attribution window has already expired.
     dispatch_queue_max: int = 512
 
+    #: Rule OR model (services/monitor/escalation.py). Off unless the config
+    #: says so, and authoritative for the agent: it sets MODEL_ESCALATION for
+    #: this process, so a service's inherited environment cannot turn it on
+    #: or off behind the config file's back.
+    model_escalation: bool = False
+
     source: Path | None = None
 
     @property
@@ -138,6 +144,7 @@ class Config:
             "attribution_timeout_ms": self.attribution_timeout_ms,
             "dispatch_lanes": self.dispatch_lanes,
             "dispatch_queue_max": self.dispatch_queue_max,
+            "model_escalation": self.model_escalation,
             "source": str(self.source) if self.source else None,
         }
 
@@ -232,6 +239,12 @@ def from_mapping(raw: dict, source: Path | None = None) -> Config:
             raise ConfigError(f"{key} must be positive, got {value!r}")
         return value
 
+    model_escalation = raw.get("model_escalation", False)
+    if not isinstance(model_escalation, bool):
+        # Not truthiness: "false" is a non-empty string, and a config that
+        # says "false" must not switch a detector on.
+        raise ConfigError(f"model_escalation must be true or false, got {model_escalation!r}")
+
     return Config(
         protected_paths=tuple(resolved),
         data_dir=data_dir,
@@ -243,5 +256,6 @@ def from_mapping(raw: dict, source: Path | None = None) -> Config:
         attribution_timeout_ms=float(number("attribution_timeout_ms", 750.0)),
         dispatch_lanes=int(number("dispatch_lanes", 4)),
         dispatch_queue_max=int(number("dispatch_queue_max", 512)),
+        model_escalation=model_escalation,
         source=source,
     )

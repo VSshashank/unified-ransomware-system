@@ -462,6 +462,25 @@ def test_a_failed_escalation_still_resumes(tmp_path, monkeypatch):
     assert "snapshot subsystem exploded" in calls["resume"]
 
 
+def test_the_escalation_record_names_the_file_that_caused_it(tmp_path, monkeypatch):
+    """A ledger reader must not have to tie a suspension to its cause by PID.
+
+    The benign soak did, and filed a suspension of its own git clone under
+    "other software": the writer was three processes below the one it had
+    launched, and Windows reuses PIDs within seconds.
+    """
+    from agent.responder import Responder
+
+    responder = Responder(_config(tmp_path), escalate=False)
+    monkeypatch.setattr(responder, "_snapshot", lambda: {"taken": False, "reason": "test"})
+    monkeypatch.setattr(responder, "resume", lambda pid, why: None)
+    event = _suspicious(tmp_path)
+
+    record = responder._escalate(4242, "inc1", "x.exe", event)
+
+    assert record["file_path"] == event["file_path"]
+
+
 def test_a_snapshot_failure_does_not_block_the_decision(tmp_path, monkeypatch):
     """Losing the snapshot is bad; leaving the encryptor running is worse."""
     tracker = VelocityTracker(fanout_threshold=3)

@@ -88,6 +88,13 @@ def test_tc11_shared_state_stays_consistent_under_concurrent_writers(tmp_path):
     assert monitor_app._SEEN_FILES == {str(p) for p in paths}
 
 
+# Wall-clock against a fixed target, so it measures the host as well as the
+# code. On this laptop (Core Ultra 5 225H) two minutes of full-suite load clocks
+# the CPU down: p95 38 ms alone, 77-112 ms at the end of the suite, and 95 ms
+# alone after a 100-second CPU burn that ran no URDS code at all (2026-12-11).
+# scripts/run_all_tests.sh therefore runs `-m latency` first, in its own
+# process, on a rested CPU. A plain `pytest` still includes it.
+@pytest.mark.latency
 def test_tc11_detection_stays_within_budget_under_load(tmp_path):
     """Concurrency must not push detection past the 100ms target - a storm is
     exactly when latency matters most."""

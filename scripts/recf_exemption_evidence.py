@@ -13,7 +13,7 @@ returned `benign_compressed` and none returned suspicious.
 This harness is the reproduction of that claim, and the thing that decides it if
 the code has moved. Four witness families:
 
-(a) **Every signature entry.** All 20 rows of `detection._CONTAINER_SIGNATURES`,
+(a) **Every signature entry.** Every row of `detection._CONTAINER_SIGNATURES`,
     plus the ISO-BMFF entry that lives at offset 4 rather than 0, each given a
     fresh high-entropy payload behind its own magic bytes. This is the cheapest
     attack in the system: write the header, keep the ciphertext.
@@ -142,7 +142,7 @@ def score(path: Path, entropy_delta: float | None = None) -> dict:
 
 
 def signature_entries(workdir: Path) -> list[dict]:
-    """All 20 rows of the registry, plus the offset-4 ISO-BMFF entry.
+    """Every row of the registry, plus the offset-4 ISO-BMFF entry.
 
     Each is the same attack: the entry's own magic bytes, then ciphertext. The
     payload is `os.urandom`, which is what a stream cipher's output is

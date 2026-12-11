@@ -1,0 +1,223 @@
+{
+  "_what_this_is": "The false-positive rate: suspensions per hour of ordinary work done by third-party tools inside the agent's protected path.",
+  "_what_this_does_not_show": "A rate over the whole corpus the build plan names. Six of its members are not installable or not drivable on this host and are listed under `not_installed`; this is a lower bound on the rate, measured over what could actually be run.",
+  "generated_at": "2026-12-11T12:53:12.005005Z",
+  "commit": "769998da7c7a8c5a50a8d045c1c91b34d4508a77",
+  "branch": "fix/evidence-integrity",
+  "host": "Windows-11-10.0.26300-SP0",
+  "protected_path": "D:\\Unified_Ransomware_Project\\watched_files",
+  "ran_for_seconds": 3615.9,
+  "ran_for_hours": 1.0044,
+  "cycles": 356,
+  "tools": {
+    "7z": "C:\\Program Files\\7-Zip\\7z.exe",
+    "makecab": "C:\\Windows\\System32\\makecab.exe",
+    "robocopy": "C:\\Windows\\System32\\robocopy.exe",
+    "certutil": "C:\\Windows\\System32\\certutil.exe",
+    "git": "C:\\Program Files\\Git\\cmd\\git.EXE",
+    "tar": "C:\\Windows\\system32\\tar.EXE",
+    "npm": "C:\\nvm4w\\nodejs\\npm.CMD"
+  },
+  "workloads": [
+    {
+      "key": "sevenzip-archive",
+      "what": "7-Zip archives a folder of documents",
+      "available": true,
+      "runs": 356,
+      "failures": 0,
+      "seconds": 106.1,
+      "note": ""
+    },
+    {
+      "key": "tar-gzip",
+      "what": "tar + gzip a folder of documents",
+      "available": true,
+      "runs": 356,
+      "failures": 0,
+      "seconds": 283.7,
+      "note": ""
+    },
+    {
+      "key": "makecab",
+      "what": "Windows' own compressor",
+      "available": true,
+      "runs": 356,
+      "failures": 0,
+      "seconds": 19.0,
+      "note": ""
+    },
+    {
+      "key": "git-clone",
+      "what": "git clones a repository",
+      "available": true,
+      "runs": 1,
+      "failures": 0,
+      "seconds": 1.7,
+      "note": ""
+    },
+    {
+      "key": "git-gc",
+      "what": "git repacks a clone",
+      "available": true,
+      "runs": 356,
+      "failures": 0,
+      "seconds": 523.0,
+      "note": ""
+    },
+    {
+      "key": "venv-build",
+      "what": "a build writing thousands of files",
+      "available": true,
+      "runs": 356,
+      "failures": 0,
+      "seconds": 2267.5,
+      "note": ""
+    },
+    {
+      "key": "npm-install",
+      "what": "npm installs a dependency",
+      "available": true,
+      "runs": 355,
+      "failures": 0,
+      "seconds": 356.0,
+      "note": ""
+    },
+    {
+      "key": "binary-copy",
+      "what": "robocopy copies system binaries in",
+      "available": true,
+      "runs": 355,
+      "failures": 0,
+      "seconds": 12.3,
+      "note": ""
+    },
+    {
+      "key": "base64",
+      "what": "certutil base64-encodes a document",
+      "available": true,
+      "runs": 355,
+      "failures": 0,
+      "seconds": 19.9,
+      "note": ""
+    }
+  ],
+  "not_installed": {
+    "ffmpeg-transcode": "ffmpeg is not installed on this host",
+    "veracrypt-container": "VeraCrypt is not installed on this host",
+    "visual-studio-build": "no Visual Studio or MSBuild on this host; `venv-build` and `npm-install` stand in for the file-churn shape, not for the compiler",
+    "windows-update": "cannot be scheduled from a measurement script, and forcing one on somebody's machine is not this script's decision",
+    "browser-cache-churn": "not driven here: it would mean automating the user's browser, and the cache lives outside the protected path anyway",
+    "onedrive-sync": "OneDrive syncs its own folders, not the protected path; pointing it at one would be a configuration change to the machine"
+  },
+  "model_escalation": {
+    "enabled": false,
+    "reason": "MODEL_ESCALATION is not set"
+  },
+  "answer_key_size": 1809,
+  "metrics": {
+    "workload_runs": 2846,
+    "workload_failures": 0,
+    "false_positive_suspensions": 0,
+    "false_positives_per_hour": 0.0,
+    "flagged_file_events": 2560,
+    "flagged_events_per_hour": 2548.745,
+    "suspensions_of_other_software": 1,
+    "suspensions_by_entry_signal": {
+      "static_entropy": 1
+    },
+    "flagged_by_signal_and_kind": {
+      "static_entropy / git pack": 1848,
+      "static_entropy / .cab": 712
+    },
+    "flagged_by_signal": {
+      "static_entropy": 2560
+    },
+    "ledger_blocks": 194228,
+    "chain_valid": true
+  },
+  "false_positives": [],
+  "suspensions_of_other_software": [
+    {
+      "block": 1442170,
+      "pid": 20780,
+      "parent_pid": 31044,
+      "image": "C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": null
+    }
+  ],
+  "flagged_sample": [
+    {
+      "block": 1441841,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\bundle_d6aabd.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1441843,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\bundle_d6aabd.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442145,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\.tmp-20780-pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.idx",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.84 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442165,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.pack",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 8.0 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442166,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.pack",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 8.0 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442167,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.idx",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.84 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442168,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.idx",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.84 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442173,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.pack",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 8.0 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442177,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\clone_ce1981\\.git\\objects\\pack\\pack-79bf0b7e6e44b5431333ebbce12e6ababe43841b.idx",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.84 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 1442739,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_eba86b0a\\bundle_55594b.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    }
+  ],
+  "model_flagged_sample": []
+}

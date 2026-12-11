@@ -130,6 +130,30 @@ _CONTAINER_SIGNATURES: tuple[tuple[bytes, str], ...] = (
     (b"PK\x05\x06", "zip"),
     (b"PK\x07\x08", "zip"),
     (b"\x1f\x8b", "gzip"),
+    # A bare zlib stream (RFC 1950): CMF 0x78 is deflate with a 32 KiB window,
+    # and these four FLG bytes are the ones whose header checksum holds with no
+    # preset dictionary - one per compression level. Every loose git object is
+    # one of these. Before it was registered the rule flagged 393 of 400 of
+    # this repository's own objects as encryption (2026-12-11), and the benign
+    # soak's rule-only hour logged 4,324 such alerts. Validated in
+    # containers.py, so ciphertext that happens to begin with these two bytes
+    # (4 in 65,536) fails the inflate and is flagged as a forged structure.
+    (b"\x78\x01", "zlib"),
+    (b"\x78\x5e", "zlib"),
+    (b"\x78\x9c", "zlib"),
+    (b"\x78\xda", "zlib"),
+    # Compound File Binary: legacy .doc/.xls/.ppt, .msi, .msg. Unregistered,
+    # 92 of 971 Govdocs1 documents were flagged, all of them this format or
+    # Flash (2026-12-11). Validated in containers.py beyond the header: the
+    # first FAT sector and the root directory entry.
+    (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "ole"),
+    # git's packfile and its version-2 index. Unregistered, the benign soak
+    # flagged ~1,830 of them an hour and suspended git once an hour (2026-12-11,
+    # docs/LIMITATIONS.md §27). Validated in containers.py: every object's
+    # zlib stream and declared length, the index's sorted names, and the SHA-1
+    # trailer of each when the whole file is in the sample.
+    (b"PACK", "git-pack"),
+    (b"\xfftOc", "git-idx"),
     (b"Rar!\x1a\x07", "rar"),
     (b"7z\xbc\xaf\x27\x1c", "7z"),
     (b"\xfd7zXZ", "xz"),
@@ -166,6 +190,58 @@ RANSOM_EXTENSIONS = frozenset(
 )
 
 
+if os.name == "nt":
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateFileW.restype = wintypes.HANDLE
+    _kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                                      wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD,
+                                      wintypes.HANDLE]
+    _INVALID_HANDLE = wintypes.HANDLE(-1).value
+    _GENERIC_READ = 0x80000000
+    _SHARE_ALL = 0x1 | 0x2 | 0x4  # FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+    _OPEN_EXISTING = 3
+    _NOT_FOUND = {2, 3}           # ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND
+
+    def _open_shared(file_path: str):
+        """Read-only open that does not stand in a writer's way.
+
+        Python's `open` asks Windows for FILE_SHARE_READ | FILE_SHARE_WRITE but
+        not FILE_SHARE_DELETE, so while the Monitor holds a file nobody can
+        rename or delete it. Git saves every file by writing `x.lock` and
+        renaming it over `x`; the Monitor reads `x.lock` the moment it appears.
+        Measured 2026-12-11: `git clone` into the protected path failed with
+        "could not write config file ... Permission denied" while the agent ran
+        (1 of 3 clones), and `git gc` in the benign soak failed 1,905 times
+        across six one-hour runs, while the same commands outside the path
+        never did. With
+        FILE_SHARE_DELETE the rename of a file the Monitor is reading succeeds,
+        and the Monitor keeps reading the bytes it opened.
+
+        Not fixed by this: renaming *over* a file the Monitor holds still fails,
+        because Windows refuses to replace an open file unless the renamer asks
+        for POSIX semantics, and git does not.
+        """
+        handle = _kernel32.CreateFileW(file_path, _GENERIC_READ, _SHARE_ALL, None,
+                                       _OPEN_EXISTING, 0, None)
+        if handle == _INVALID_HANDLE:
+            error = ctypes.get_last_error()
+            if error in _NOT_FOUND:
+                raise FileNotFoundError(2, "No such file or directory", file_path)
+            raise PermissionError(13, ctypes.FormatError(error).strip(), file_path)
+        try:
+            return os.fdopen(msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY), "rb")
+        except BaseException:
+            _kernel32.CloseHandle(wintypes.HANDLE(handle))
+            raise
+else:
+    def _open_shared(file_path: str):
+        return open(file_path, "rb")
+
+
 def open_for_read(file_path: str, retry: bool = True):
     """Open a file, retrying briefly while another process holds a lock on it.
 
@@ -187,7 +263,7 @@ def open_for_read(file_path: str, retry: bool = True):
 
     while True:
         try:
-            return open(file_path, "rb")
+            return _open_shared(file_path)
         except PermissionError:
             if os.path.isdir(file_path):
                 raise
@@ -257,6 +333,38 @@ def sample_file(file_path: str, size: int, retry: bool = True) -> tuple[bytes, b
     if size <= len(head):
         return head, head
     return head, read_tail(file_path, size, retry=retry)
+
+
+def consistent_sample(file_path: str, magic: bytes, size: int,
+                      retry: bool = True) -> tuple[bytes, int, bytes, bytes]:
+    """`sample_file`, with the magic and the size taken from the same read.
+
+    The detection path reads a file three times: the magic, then the size,
+    then the sample. A file being written changes between them. The benign
+    soak caught it 31 times in two hours (2026-12-11, LIMITATIONS §27): `git gc`
+    had just created `tmp_pack_*`, so the magic read found it empty and the
+    stat said 0 bytes; by the sample read git had written a megabyte of pack.
+    The sample scored 8.0 bits/byte and the empty magic named no container, so
+    a real packfile was flagged with "no recognised container header".
+
+    Every measurement must describe the same bytes. The magic is taken from the
+    head that entropy scored, and a file that grew past the stale size is
+    re-sized from what was read (or re-stat'd, when the head is a full sample
+    and the file may be longer still) before the tail is chosen.
+    """
+    head, tail = sample_file(file_path, size, retry=retry)
+    if len(head) > size:  # the file grew between the stat and the read
+        if len(head) < ENTROPY_SAMPLE_BYTES:
+            size, tail = len(head), head  # the read reached the end: all of it is in hand
+        else:
+            try:
+                size = max(os.path.getsize(file_path), len(head))
+            except OSError:
+                size = len(head)
+            tail = head if size <= len(head) else read_tail(file_path, size, retry=retry)
+    if head:
+        magic = head[:MAGIC_BYTES_READ]
+    return magic, size, head, tail
 
 
 def calculate_entropy(file_path: str, retry: bool = True) -> float:

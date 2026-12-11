@@ -80,6 +80,13 @@ def write_measurements():
 
 
 @pytest.mark.benchmark
+# Wall-clock against a fixed target, so it measures the host as well as the
+# code. On this laptop (Core Ultra 5 225H) two minutes of full-suite load clocks
+# the CPU down: p95 38 ms alone, 77-112 ms at the end of the suite, and 95 ms
+# alone after a 100-second CPU burn that ran no URDS code at all (2026-12-11).
+# scripts/run_all_tests.sh therefore runs `-m latency` first, in its own
+# process, on a rested CPU. A plain `pytest` still includes it.
+@pytest.mark.latency
 def test_detection_latency_under_100ms(tmp_path):
     """Time from a file event arriving to a verdict existing. Target: <100ms."""
     sizes = [4 * 1024, 64 * 1024, 512 * 1024, 2 * 1024 * 1024]

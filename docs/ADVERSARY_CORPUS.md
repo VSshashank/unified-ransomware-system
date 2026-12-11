@@ -36,7 +36,13 @@ response can reach the attacker at all.
 | `atomic-t1486` | Red Canary's Atomic Red Team, T1486-8 | one long-lived PowerShell host, one short-lived `gpg.exe` per file beneath it |
 
 `nextron-quickbuck` (NextronSystems' `ransomware-simulator`) is implemented and
-is not in the host run: it is reserved for the clean virtual machine.
+**could not be run**. It is the only member of this corpus whose writer outlives
+its own audit record — one process, 10,001 documents — and on a clean Windows 11
+guest Microsoft Defender identifies it as `Ransom:Win64/GoHive.PAA!MTB` and
+blocks every read of the file. Running it would need real-time protection
+disabled or an exclusion added, and that is not a change this project makes to
+a machine's malware protection on its own initiative. `docs/LIMITATIONS.md`
+§23 has the detail, including what its absence costs the §5 bound.
 
 ### The technique named by number
 

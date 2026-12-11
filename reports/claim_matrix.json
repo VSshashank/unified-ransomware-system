@@ -1,6 +1,6 @@
 {
   "schema": "urds.claim_matrix.v1",
-  "generated_at": "2026-09-17T10:12:08.983100+00:00",
+  "generated_at": "2026-12-11T14:02:12.835989+00:00",
   "claims": [
     {
       "id": "C-01",
@@ -58,7 +58,7 @@
       "table_9_9_row": "11 of 16 formats are unvalidated",
       "wording": "The current registry contains...",
       "wording_required": true,
-      "claim": "The current registry contains seventeen recognised container formats and structural validators for six of them; eleven are accepted on their header alone.",
+      "claim": "The current registry contains twenty-one recognised container formats and structural validators for ten of them; eleven are accepted on their header alone.",
       "requires": "Registry and evidence report",
       "artefact": "services/monitor/containers.py",
       "check": [
@@ -72,7 +72,7 @@
       "tests": [
         "services/monitor/tests/test_tc14_unvalidated_closure.py"
       ],
-      "note": "Table 9.9 states 11 of 16. The code recognises seventeen: sixteen names in detection._CONTAINER_SIGNATURES plus iso-bmff, which identify_container matches on a separate ftyp branch. The unvalidated count of eleven is the same either way; the difference is one validated format the plan's total omits, and the claim uses the code's number.",
+      "note": "Table 9.9 states 11 of 16. The code recognises twenty-one: twenty names in detection._CONTAINER_SIGNATURES plus iso-bmff, which identify_container matches on a separate ftyp branch. Four of those were added on 2026-12-11, all with validators - zlib (git's loose objects, found by the benign soak), OLE compound files (legacy Office, found by Govdocs1), and git's packfile and pack index (found by the benign soak once git could run, LIMITATIONS \u00a727) - so the unvalidated count of eleven is unchanged; the claim uses the code's numbers.",
       "verification": {
         "id": "C-03",
         "status": "ok",
@@ -497,70 +497,416 @@
         "status": "ok",
         "detail": "results.3.within_750ms = 0; results.3.within_3000ms = 120; results.3.never_attributed = 0"
       }
+    },
+    {
+      "id": "C-18",
+      "table_9_9_row": "(beyond the table) which attack shapes a response can reach at all",
+      "wording": null,
+      "wording_required": false,
+      "claim": "Whether an encryptor can be suspended is decided by how long its process lives, before any question about detection. 7-Zip archives and unlinks a 500-document corpus in about 230 ms, against an audit delivery lag of 600-1010 ms, so it is gone before the record naming it arrives. A loop around openssl has the same property per writer and the opposite one per campaign: the driver that unlinks each original outlives the lag, which is why that arm is suspended and this one is not.",
+      "requires": "7-Zip and OpenSSL on the host; no elevation and no agent",
+      "artefact": "reports/encryptor_lifetime.json",
+      "check": [
+        [
+          "reports/encryptor_lifetime.json",
+          [
+            "seven_zip",
+            "reachability"
+          ],
+          "unreachable"
+        ],
+        [
+          "reports/encryptor_lifetime.json",
+          [
+            "openssl_loop",
+            "writer_reachability"
+          ],
+          "unreachable"
+        ],
+        [
+          "reports/encryptor_lifetime.json",
+          [
+            "openssl_loop",
+            "campaign_reachability"
+          ],
+          "reachable"
+        ],
+        [
+          "reports/encryptor_lifetime.json",
+          [
+            "seven_zip",
+            "sdel_unlinks_during_the_run"
+          ],
+          true
+        ]
+      ],
+      "tests": [],
+      "note": "This row exists because the previous Phase 3 artefact gave the wrong reason for arm A1's escape, and no gate covered the sentence that gave it. It said 7-Zip's -sdel unlinks only after the archive completes, and it attributed the miss to the container-separability result. Neither holds: the first unlink lands about 130 ms in, and in the acceptance the decoy tripwire fired, the agent attributed the deletions to 7z.exe with CERTAIN confidence, and the response was refused because the PID no longer existed. See docs/CORRECTIONS.md correction 10. The second consequence is about the benign half: an arm that finishes faster than the delivery lag completes untouched whatever the detector decided, so it cannot be quoted as evidence of specificity. The benign arms now record outlived_the_delivery_lag and an arm that did not is reported as inconclusive.",
+      "verification": {
+        "id": "C-18",
+        "status": "ok",
+        "detail": "seven_zip.reachability = 'unreachable'; openssl_loop.writer_reachability = 'unreachable'; openssl_loop.campaign_reachability = 'reachable'; seven_zip.sdel_unlinks_during_the_run = True"
+      }
+    },
+    {
+      "id": "C-19",
+      "table_9_9_row": "(beyond the table) attribution accuracy against third-party encryptors",
+      "wording": null,
+      "wording_required": false,
+      "claim": "Across six arms of third-party encryptors run inside the protected path - OpenSSL, GnuPG, 7-Zip and Red Canary's published Atomic Red Team T1486-8, 1,227 files restored and verified - the agent mis-attributed no file event to any process: 255 of 1,209 events were resolved to a PID with CERTAIN confidence, and every one of those 255 was a process the launcher had recorded starting. It is zero because the system declines to name a writer it cannot prove, not because it identifies them all: 954 events were left unresolved, and under burst the reason given is an empty audit window rather than a disputed one.",
+      "requires": "OpenSSL, GnuPG and 7-Zip on the host; the agent running; elevation for the ledger",
+      "artefact": "reports/phase5_attack_corpus.json",
+      "check": [
+        [
+          "reports/phase5_attack_corpus.json",
+          [
+            "summary",
+            "total_misattributions"
+          ],
+          0
+        ],
+        [
+          "reports/phase5_attack_corpus.json",
+          [
+            "summary",
+            "arms_run"
+          ],
+          6
+        ],
+        [
+          "reports/phase5_attack_corpus.json",
+          [
+            "summary",
+            "a_third_party_encryptor_was_suspended_within_bounds"
+          ],
+          false
+        ],
+        [
+          "reports/phase5_attack_corpus.json",
+          [
+            "arms",
+            4,
+            "metrics",
+            "attribution_correct"
+          ],
+          20
+        ],
+        [
+          "reports/phase5_attack_corpus.json",
+          [
+            "arms",
+            4,
+            "metrics",
+            "attribution_misattributed"
+          ],
+          0
+        ]
+      ],
+      "tests": [
+        "agent/tests/test_phase5.py"
+      ],
+      "note": "The number the build plan asks to be zero is zero, and the number beside it is the cost of keeping it there. A mis-attributed PID in a hash chain is the defect this branch exists to fix (docs/CORRECTIONS.md corrections 1 and 11), so the ladder refuses rather than guesses - and 79 per cent of the events across these arms arrive with no audited write to match them. Neither figure can be read without the other, and the spread between arms is the shape of it: the in-place arm resolved 216 of 296, the gpg loop 0 of 493. Two arms produced no events at all and both are real misses with measured causes - 7-Zip's output is a structurally valid encrypted container (LIMITATIONS 14), and the atomic's ciphertext is 123 bytes, which cannot reach a 7.5 bits/byte threshold at any quality of encryption (LIMITATIONS 22). The bound the plan sets on suspension is asserted here as **not met**, so that it cannot read as untested. The harness that produced all of this is itself gated by agent/tests/test_phase5.py, which exists because five earlier runs of it published numbers that were not true - see corrections 13 to 17.",
+      "verification": {
+        "id": "C-19",
+        "status": "ok",
+        "detail": "summary.total_misattributions = 0; summary.arms_run = 6; summary.a_third_party_encryptor_was_suspended_within_bounds = False; arms.4.metrics.attribution_correct = 20; arms.4.metrics.attribution_misattributed = 0"
+      }
+    },
+    {
+      "id": "C-20",
+      "table_9_9_row": "(beyond the table) false-positive suspensions per hour of ordinary work",
+      "wording": null,
+      "wording_required": false,
+      "claim": "An hour of ordinary third-party work inside the protected path - 7-Zip archiving, tar/gzip, makecab, a git clone and gc, a virtualenv build, bulk binary copying and base64 encoding, 3,385 workload runs over 519 cycles - produced **six** suspensions of processes the harness had started, a rate of 5.98 per hour. The design target was zero and it is not met. All six were git.exe and all six were resumed: no benign process was terminated, and nothing outside the harness's own processes was suspended at all. Alerts are a different figure and a much larger one - 3,204 file events were flagged as suspected encryption in the same hour, almost all of them zlib-compressed git objects and makecab output, which carry ciphertext-grade entropy behind a header the registry does not recognise.",
+      "requires": "The agent running; the benign tools installed; one clear hour with nothing else writing to the protected path",
+      "artefact": "reports/phase5_benign_soak.json",
+      "check": [
+        [
+          "reports/phase5_benign_soak.json",
+          [
+            "metrics",
+            "false_positive_suspensions"
+          ],
+          6
+        ],
+        [
+          "reports/phase5_benign_soak.json",
+          [
+            "metrics",
+            "suspensions_of_other_software"
+          ],
+          0
+        ],
+        [
+          "reports/phase5_benign_soak.json",
+          [
+            "metrics",
+            "flagged_file_events"
+          ],
+          3204
+        ],
+        [
+          "reports/phase5_benign_soak.json",
+          [
+            "metrics",
+            "chain_valid"
+          ],
+          true
+        ]
+      ],
+      "tests": [
+        "agent/tests/test_phase5.py"
+      ],
+      "note": "This row records a missed bound, so it is worth being precise about what it does and does not gate. Two of the four figures are wall-clock counts from one hour on one host and a re-run will not reproduce them; they are pinned because the matrix compares values, and a re-run is expected to re-stamp them. The two that are structural - nothing outside this run's own processes was suspended, and the chain verified - are the ones a reader should weigh. The finding is 'not zero', not 'exactly six'. It is also a lower bound on the rate: six members of the build plan's benign corpus are absent from this host - ffmpeg, VeraCrypt, Windows Update, a Visual Studio build, browser cache churn and OneDrive sync - each named in `not_installed` with the reason, and npm-install failed all 519 attempts on this host so it measured nothing. The 3,204 alerts are the more interesting number and they corroborate the thesis's separability result (\u00a77.8) from the benign side: git's loose objects are zlib streams with no recognised header, which is the same shape as ciphertext under every content-only predicate this system has.",
+      "verification": {
+        "id": "C-20",
+        "status": "ok",
+        "detail": "metrics.false_positive_suspensions = 6; metrics.suspensions_of_other_software = 0; metrics.flagged_file_events = 3204; metrics.chain_valid = True"
+      }
+    },
+    {
+      "id": "C-21",
+      "table_9_9_row": "(beyond the table) the installer on a machine that had nothing on it",
+      "wording": null,
+      "wording_required": false,
+      "claim": "`install.ps1` takes a machine with nothing on it to a green end-to-end self-test in one run. Measured on a Windows 11 Enterprise Evaluation guest installed from an ISO in the same session, with no Python, no git and object-access auditing switched off: the installer fetched Python 3.12, built the virtual environment, installed the dependencies, configured the 4663 audit policy on the protected path, registered URDSAgent as LocalSystem, locked the data directory, and ran a self-test that passed 11 of 11 - including that the agent attributed a write to the PID the writer announced for itself, suspended that process before deciding anything, snapshotted during the incident, recorded it in a chain that verifies, and restored the file byte-identical.",
+      "requires": "A clean Windows 11 guest, network access, and one elevation consent",
+      "artefact": "reports/clean_vm_acceptance.json",
+      "check": [
+        [
+          "reports/clean_vm_acceptance.json",
+          [
+            "result",
+            "selftest_passed"
+          ],
+          11
+        ],
+        [
+          "reports/clean_vm_acceptance.json",
+          [
+            "result",
+            "selftest_failed"
+          ],
+          0
+        ],
+        [
+          "reports/clean_vm_acceptance.json",
+          [
+            "result",
+            "service_account"
+          ],
+          "LocalSystem"
+        ],
+        [
+          "reports/clean_vm_acceptance.json",
+          [
+            "guest",
+            "state_before",
+            "audit_was_enabled"
+          ],
+          false
+        ],
+        [
+          "reports/clean_vm_acceptance.json",
+          [
+            "guest",
+            "state_before",
+            "service_existed"
+          ],
+          false
+        ]
+      ],
+      "tests": [],
+      "note": "The run used `-NoDashboard`, and that is a caveat rather than a footnote: the guest has 6 GB of RAM against the installer's 8 GB bar, the host could not spare more, and the dashboard and ml-engine are therefore neither installed nor exercised here. Everything the agent itself needs is. Two defects were found by this run and both are fixed in the commit the guest installed: the winget call resolved the package in two sources and installed it from neither while exiting zero, and the preflight told the operator to use a flag it then ignored (docs/CORRECTIONS.md 18 and 19). Neither could have been found on a machine that already had Python, which is the whole argument for this row existing.",
+      "verification": {
+        "id": "C-21",
+        "status": "ok",
+        "detail": "result.selftest_passed = 11; result.selftest_failed = 0; result.service_account = 'LocalSystem'; guest.state_before.audit_was_enabled = False; guest.state_before.service_existed = False"
+      }
     }
   ],
   "provenance": {
     "git": {
       "available": true,
-      "head": "498201fe2c23701867b0975b872680d34867e0ad",
+      "head": "769998da7c7a8c5a50a8d045c1c91b34d4508a77",
       "shallow": false
     },
     "artefacts": [
       {
         "artefact": "reports/admission_recompute.json",
         "status": "ok",
-        "detail": "97da6fdfd, 26 commits behind HEAD"
+        "detail": "97da6fdfd, 36 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/agent_phase2_acceptance.json",
+        "status": "ok",
+        "detail": "58ce02133, 12 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/agent_phase3_acceptance.json",
+        "status": "ok",
+        "detail": "f47d719a2, 9 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/artefact_manifest.json",
+        "status": "ok",
+        "detail": "6d14b832a, 13 commits behind HEAD"
       },
       {
         "artefact": "reports/attribution_delivery_lag.json",
         "status": "ok",
-        "detail": "498201fe2, 0 commits behind HEAD"
+        "detail": "498201fe2, 10 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/behavioral_model_real_metrics.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_corpus_manifest.json",
+        "status": "ok",
+        "detail": "61a3a2448, 61 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_escalation_on.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_escalation_on_govdocs.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_escalation_on_relabel.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_escalation_on_sharedread.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_escalation_on_zlib.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_rule_only.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_rule_only_sharedread.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/benign_soak_rule_only_zlib.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
       },
       {
         "artefact": "reports/benign_tradeoff.json",
         "status": "ok",
-        "detail": "34582a4db, 25 commits behind HEAD"
+        "detail": "34582a4db, 35 commits behind HEAD"
       },
       {
         "artefact": "reports/capability_calibration.json",
         "status": "ok",
-        "detail": "97da6fdfd, 26 commits behind HEAD"
+        "detail": "97da6fdfd, 36 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/clean_vm_acceptance.json",
+        "status": "ok",
+        "detail": "e679552c6, 1 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/encryptor_lifetime.json",
+        "status": "ok",
+        "detail": "f47d719a2, 9 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/failure_injection.json",
+        "status": "ok",
+        "detail": "429f1231e, 41 commits behind HEAD"
       },
       {
         "artefact": "reports/implementation_record.json",
         "status": "ok",
-        "detail": "53e525efb, 10 commits behind HEAD"
+        "detail": "53e525efb, 20 commits behind HEAD"
       },
       {
         "artefact": "reports/ledger_coverage.json",
         "status": "ok",
-        "detail": "6d14b832a, 3 commits behind HEAD"
+        "detail": "6d14b832a, 13 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/live_model_real_files.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
       },
       {
         "artefact": "reports/load_test.json",
         "status": "ok",
-        "detail": "09fab7508, 34 commits behind HEAD"
+        "detail": "09fab7508, 44 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/phase5_attack_corpus.json",
+        "status": "ok",
+        "detail": "9f0eca8c6, 5 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/phase5_benign_soak.json",
+        "status": "ok",
+        "detail": "9f0eca8c6, 5 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/phase5_long_corpus.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/pipeline_governance.json",
+        "status": "ok",
+        "detail": "429f1231e, 41 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/recf_exemption_evidence.json",
+        "status": "ok",
+        "detail": "769998da7, 0 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/release_package.json",
+        "status": "ok",
+        "detail": "ddedac8ac, 29 commits behind HEAD"
       },
       {
         "artefact": "reports/tamper_sweep.json",
         "status": "ok",
-        "detail": "429f1231e, 31 commits behind HEAD"
+        "detail": "429f1231e, 41 commits behind HEAD"
       },
       {
         "artefact": "reports/three_arm_experiment.json",
         "status": "ok",
-        "detail": "34582a4db, 25 commits behind HEAD"
+        "detail": "34582a4db, 35 commits behind HEAD"
       },
       {
         "artefact": "reports/vss_restore_verified.json",
         "status": "ok",
-        "detail": "2213d2796, 5 commits behind HEAD"
+        "detail": "2213d2796, 15 commits behind HEAD"
+      },
+      {
+        "artefact": "reports/vss_status.json",
+        "status": "ok",
+        "detail": "aa0af69b8, 50 commits behind HEAD"
       }
     ]
   },
   "summary": {
-    "total": 17,
-    "made": 15,
+    "total": 21,
+    "made": 19,
     "not_claimed": 2,
     "mandatory_wording": 9,
     "failed_verification": 0,

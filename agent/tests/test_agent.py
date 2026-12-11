@@ -445,3 +445,22 @@ def test_the_phase2_acceptance_evidence_states_what_it_does_not_show():
         "the number of files encrypted before the response fired is the metric "
         "that matters, and it must not be droppable from the evidence")
     assert "_what_this_does_not_show" in report
+
+
+# ------------------------------------------------- model escalation switch
+
+def test_model_escalation_is_off_unless_the_config_says_so(tmp_path):
+    (tmp_path / "protected").mkdir()
+    assert agent_config.from_mapping(_base(tmp_path)).model_escalation is False
+    on = agent_config.from_mapping(_base(tmp_path, model_escalation=True))
+    assert on.model_escalation is True
+    assert on.as_dict()["model_escalation"] is True
+
+
+@pytest.mark.parametrize("value", ["false", "true", 1, 0, None])
+def test_model_escalation_must_be_a_real_boolean(tmp_path, value):
+    """"false" is a non-empty string; read by truthiness it would switch the
+    detector *on*. Anything but a JSON boolean is refused."""
+    (tmp_path / "protected").mkdir()
+    with pytest.raises(agent_config.ConfigError, match="model_escalation"):
+        agent_config.from_mapping(_base(tmp_path, model_escalation=value))

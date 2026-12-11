@@ -1,0 +1,384 @@
+{
+  "_what_this_is": "The false-positive rate: suspensions per hour of ordinary work done by third-party tools inside the agent's protected path.",
+  "_what_this_does_not_show": "A rate over the whole corpus the build plan names. Six of its members are not installable or not drivable on this host and are listed under `not_installed`; this is a lower bound on the rate, measured over what could actually be run.",
+  "generated_at": "2026-12-11T07:14:15.815016Z",
+  "commit": "769998da7c7a8c5a50a8d045c1c91b34d4508a77",
+  "branch": "fix/evidence-integrity",
+  "host": "Windows-11-10.0.26300-SP0",
+  "protected_path": "D:\\Unified_Ransomware_Project\\watched_files",
+  "ran_for_seconds": 3610.3,
+  "ran_for_hours": 1.0029,
+  "cycles": 335,
+  "tools": {
+    "7z": "C:\\Program Files\\7-Zip\\7z.exe",
+    "makecab": "C:\\Windows\\System32\\makecab.exe",
+    "robocopy": "C:\\Windows\\System32\\robocopy.exe",
+    "certutil": "C:\\Windows\\System32\\certutil.exe",
+    "git": "C:\\Program Files\\Git\\cmd\\git.EXE",
+    "tar": "C:\\Windows\\system32\\tar.EXE",
+    "npm": "C:\\nvm4w\\nodejs\\npm.CMD"
+  },
+  "workloads": [
+    {
+      "key": "sevenzip-archive",
+      "what": "7-Zip archives a folder of documents",
+      "available": true,
+      "runs": 335,
+      "failures": 0,
+      "seconds": 105.2,
+      "note": ""
+    },
+    {
+      "key": "tar-gzip",
+      "what": "tar + gzip a folder of documents",
+      "available": true,
+      "runs": 335,
+      "failures": 0,
+      "seconds": 275.5,
+      "note": ""
+    },
+    {
+      "key": "makecab",
+      "what": "Windows' own compressor",
+      "available": true,
+      "runs": 335,
+      "failures": 0,
+      "seconds": 18.0,
+      "note": ""
+    },
+    {
+      "key": "git-clone",
+      "what": "git clones a repository",
+      "available": true,
+      "runs": 1,
+      "failures": 0,
+      "seconds": 2.4,
+      "note": ""
+    },
+    {
+      "key": "git-gc",
+      "what": "git repacks a clone",
+      "available": true,
+      "runs": 64,
+      "failures": 271,
+      "seconds": 482.5,
+      "note": "ened by 'git commit'. Please make sure all processes\nare terminated then try again. If it still fails, a git process\nmay have crashed in this repository earlier:\nremove the file manually to continue.\n"
+    },
+    {
+      "key": "venv-build",
+      "what": "a build writing thousands of files",
+      "available": true,
+      "runs": 335,
+      "failures": 0,
+      "seconds": 2337.4,
+      "note": ""
+    },
+    {
+      "key": "npm-install",
+      "what": "npm installs a dependency",
+      "available": true,
+      "runs": 0,
+      "failures": 335,
+      "seconds": 346.6,
+      "note": " related to npm not being able to find a file.\nnpm error enoent\nnpm error A complete log of this run can be found in: C:\\Users\\nikhi\\AppData\\Local\\npm-cache\\_logs\\2026-12-11T07_13_53_208Z-debug-0.log\n"
+    },
+    {
+      "key": "binary-copy",
+      "what": "robocopy copies system binaries in",
+      "available": true,
+      "runs": 334,
+      "failures": 0,
+      "seconds": 12.7,
+      "note": ""
+    },
+    {
+      "key": "base64",
+      "what": "certutil base64-encodes a document",
+      "available": true,
+      "runs": 334,
+      "failures": 0,
+      "seconds": 19.4,
+      "note": ""
+    }
+  ],
+  "not_installed": {
+    "ffmpeg-transcode": "ffmpeg is not installed on this host",
+    "veracrypt-container": "VeraCrypt is not installed on this host",
+    "visual-studio-build": "no Visual Studio or MSBuild on this host; `venv-build` and `npm-install` stand in for the file-churn shape, not for the compiler",
+    "windows-update": "cannot be scheduled from a measurement script, and forcing one on somebody's machine is not this script's decision",
+    "browser-cache-churn": "not driven here: it would mean automating the user's browser, and the cache lives outside the protected path anyway",
+    "onedrive-sync": "OneDrive syncs its own folders, not the protected path; pointing it at one would be a configuration change to the machine"
+  },
+  "model_escalation": {
+    "enabled": true,
+    "min_file_size": 512,
+    "model_sha256": "3bacfb46cf3f3c745c879dcfb29b3761bc7ef980f4c477f6615609e1ffb3e303",
+    "reason": "loaded escalation_model.json (200 trees)",
+    "source": {
+      "metrics": "reports/behavioral_model_real_metrics.json",
+      "model": "models/behavioral_model_real.pkl",
+      "model_sha256": "265d2f76c85d3121b341903ab091ee09b13d48370afd72606be9e2e5c05b54fa",
+      "test_fpr": 0.0138,
+      "test_recall": 0.9839,
+      "trained_at": "2026-12-11T05:08:16.446590Z"
+    },
+    "threshold": 0.5
+  },
+  "answer_key_size": 1702,
+  "metrics": {
+    "workload_runs": 2073,
+    "workload_failures": 606,
+    "false_positive_suspensions": 2,
+    "false_positives_per_hour": 1.994,
+    "flagged_file_events": 3740,
+    "flagged_events_per_hour": 3729.37,
+    "suspensions_of_other_software": 1,
+    "suspensions_by_entry_signal": {
+      "model": 3
+    },
+    "flagged_by_signal_and_kind": {
+      "model / .pyc": 1740,
+      "static_entropy / git pack": 1324,
+      "static_entropy / .cab": 670,
+      "model / .1378427697424": 2,
+      "model / .1501171571456": 2,
+      "model / .2778140473616": 2
+    },
+    "flagged_by_signal": {
+      "static_entropy": 1994,
+      "model": 1746
+    },
+    "ledger_blocks": 183347,
+    "chain_valid": true
+  },
+  "false_positives": [
+    {
+      "block": 1037466,
+      "pid": 8644,
+      "parent_pid": 18304,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "model",
+      "booked": "child_of_launched"
+    },
+    {
+      "block": 1043991,
+      "pid": 9524,
+      "parent_pid": 6552,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "model",
+      "booked": "launched"
+    }
+  ],
+  "suspensions_of_other_software": [
+    {
+      "block": 983173,
+      "pid": 33764,
+      "parent_pid": 3008,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "model",
+      "booked": null
+    }
+  ],
+  "flagged_sample": [
+    {
+      "block": 871731,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\bundle_6ab415.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 871733,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\bundle_6ab415.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 872305,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "verdict": "suspected_encryption",
+      "signal": "model",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 872309,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "verdict": "suspected_encryption",
+      "signal": "model",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 872337,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "verdict": "suspected_encryption",
+      "signal": "model",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 872414,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "verdict": "suspected_encryption",
+      "signal": "model",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 872586,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\bundle_9c62e4.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 872587,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\bundle_9c62e4.cab",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.94 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 872590,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\clone_ccacdf\\.git\\objects\\pack\\tmp_pack_gDqjRi",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 8.0 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 872591,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\clone_ccacdf\\.git\\objects\\pack\\tmp_idx_DyEoVo",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.84 >= 7.5; no recognised container header"
+    }
+  ],
+  "model_flagged_sample": [
+    {
+      "block": 872305,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 872309,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 872337,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 872414,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_4add2c\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 872908,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_5f9a4d\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.38 below threshold 7.5"
+    },
+    {
+      "block": 872910,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_5f9a4d\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.38 below threshold 7.5"
+    },
+    {
+      "block": 872966,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_5f9a4d\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.74 below threshold 7.5"
+    },
+    {
+      "block": 872968,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_5f9a4d\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.74 below threshold 7.5"
+    },
+    {
+      "block": 873068,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_5f9a4d\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.73 below threshold 7.5"
+    },
+    {
+      "block": 873480,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_ac0c06\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.37 below threshold 7.5"
+    },
+    {
+      "block": 873484,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_ac0c06\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.37 below threshold 7.5"
+    },
+    {
+      "block": 873533,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_ac0c06\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.73 below threshold 7.5"
+    },
+    {
+      "block": 873582,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_ac0c06\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.73 below threshold 7.5"
+    },
+    {
+      "block": 873586,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_ac0c06\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.73 below threshold 7.5"
+    },
+    {
+      "block": 874053,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_917fbc\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.38 below threshold 7.5"
+    },
+    {
+      "block": 874055,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_917fbc\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.38 below threshold 7.5"
+    },
+    {
+      "block": 874190,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_917fbc\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.74 below threshold 7.5"
+    },
+    {
+      "block": 874240,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_917fbc\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.74 below threshold 7.5"
+    },
+    {
+      "block": 874593,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_acbe23\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 874595,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_acbe23\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.36 below threshold 7.5"
+    },
+    {
+      "block": 874647,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_acbe23\\Lib\\site-packages\\pip\\_vendor\\packaging\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.961 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 874657,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_acbe23\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.72 below threshold 7.5"
+    },
+    {
+      "block": 875080,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_b78e72\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.37 below threshold 7.5"
+    },
+    {
+      "block": 875084,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_b78e72\\Lib\\site-packages\\pip\\_internal\\vcs\\__pycache__\\__init__.cpython-313.pyc",
+      "reason": "behavioural model p=0.880 >= 0.5; the inline rule had returned benign: entropy 5.37 below threshold 7.5"
+    },
+    {
+      "block": 875177,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_788252ba\\build_b78e72\\Lib\\site-packages\\pip\\_vendor\\requests\\__pycache__\\__version__.cpython-313.pyc",
+      "reason": "behavioural model p=0.559 >= 0.5; the inline rule had returned benign: entropy 5.73 below threshold 7.5"
+    }
+  ]
+}

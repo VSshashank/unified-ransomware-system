@@ -91,20 +91,24 @@ CLAIMS: list[dict] = [
         "table_9_9_row": "11 of 16 formats are unvalidated",
         "wording": "The current registry contains...",
         "wording_required": True,
-        "claim": "The current registry contains seventeen recognised container "
-                 "formats and structural validators for six of them; eleven are "
+        "claim": "The current registry contains twenty-one recognised container "
+                 "formats and structural validators for ten of them; eleven are "
                  "accepted on their header alone.",
         "requires": "Registry and evidence report",
         "artefact": "services/monitor/containers.py",
         "check": ("reports/capability_calibration.json",
                   ["summary", "levels_measured"], 10),
         "tests": ["services/monitor/tests/test_tc14_unvalidated_closure.py"],
-        "note": "Table 9.9 states 11 of 16. The code recognises seventeen: "
-                "sixteen names in detection._CONTAINER_SIGNATURES plus "
+        "note": "Table 9.9 states 11 of 16. The code recognises twenty-one: "
+                "twenty names in detection._CONTAINER_SIGNATURES plus "
                 "iso-bmff, which identify_container matches on a separate ftyp "
-                "branch. The unvalidated count of eleven is the same either "
-                "way; the difference is one validated format the plan's total "
-                "omits, and the claim uses the code's number.",
+                "branch. Four of those were added on 2026-12-11, all with "
+                "validators - zlib (git's loose objects, found by the benign "
+                "soak), OLE compound files (legacy Office, found by "
+                "Govdocs1), and git's packfile and pack index (found by the "
+                "benign soak once git could run, LIMITATIONS §27) - so the "
+                "unvalidated count of eleven is unchanged; the claim uses the "
+                "code's numbers.",
     },
     {
         "id": "C-04",

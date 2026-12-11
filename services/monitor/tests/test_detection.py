@@ -308,7 +308,10 @@ def always_locked(monkeypatch):
     def deny(*args, **kwargs):
         raise PermissionError(13, "Permission denied")
 
-    monkeypatch.setattr(detection, "open", deny, raising=False)
+    # `_open_shared` is the one place a watched file is opened. Patching the
+    # builtin `open` stopped locking anything once Windows reads went through
+    # CreateFileW, and these tests would have passed against an unlocked file.
+    monkeypatch.setattr(detection, "_open_shared", deny)
 
 
 def test_lock_retry_stays_inside_the_detection_budget(always_locked, tmp_path):
@@ -367,6 +370,37 @@ def test_a_directory_is_not_retried(tmp_path):
     elapsed = time.perf_counter() - started
 
     assert elapsed < detection.READ_RETRY_BUDGET_SECONDS / 2
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows share modes")
+def test_a_file_the_monitor_is_reading_can_still_be_renamed(tmp_path):
+    """Git saves `x` by writing `x.lock` and renaming it over `x`. The Monitor
+    reads `x.lock` the moment it appears; if that read refuses FILE_SHARE_DELETE
+    the rename fails and git reports "Permission denied" (measured 2026-12-11:
+    1 of 3 clones into the protected path, 1,905 `git gc` failures in six soaks).
+    """
+    target, lock = tmp_path / "config", tmp_path / "config.lock"
+    target.write_bytes(b"old")
+    lock.write_bytes(b"new contents")
+    with detection.open_for_read(str(lock)) as handle:
+        os.replace(lock, target)                 # what git does
+        assert handle.read() == b"new contents"  # and the Monitor still reads it
+    assert target.read_bytes() == b"new contents"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows share modes")
+def test_a_file_the_monitor_is_reading_can_be_deleted(tmp_path):
+    """The other half of a failed git operation: removing its own lock file."""
+    lock = tmp_path / "index.lock"
+    lock.write_bytes(b"x" * 100)
+    with detection.open_for_read(str(lock)) as handle:
+        os.remove(lock)
+        assert handle.read() == b"x" * 100
+
+
+def test_a_missing_file_is_file_not_found(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        detection.open_for_read(str(tmp_path / "gone"), retry=False)
 
 
 def test_tc03_legitimate_zip_is_not_flagged(tmp_path):

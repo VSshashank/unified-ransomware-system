@@ -105,6 +105,10 @@ CONTAINER_SIGNATURES = [
     b"PK\x03\x04", b"\x1f\x8b", b"Rar!\x1a\x07", b"7z\xbc\xaf\x27\x1c", b"\xfd7zXZ",
     b"BZh", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"%PDF",
     b"ID3", b"OggS", b"fLaC", b"RIFF", b"\x28\xb5\x2f\xfd", b"\x04\x22\x4d\x18",
+    # Bare zlib (RFC 1950), as registered in services/monitor/detection.py.
+    b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda",
+    # Compound File Binary (legacy Office), as registered in detection.py.
+    b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",
 ]
 
 
