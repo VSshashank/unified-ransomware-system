@@ -1,0 +1,226 @@
+{
+ "design": "False positives on twelve workloads that were never used in development.\n\nThe nine workloads in benign_soak.py found the false positives that were then\nfixed, so repeating them confirms the fixes and says nothing about unseen work.\nNone of those nine is used here. The list was written before anything was run,\nnothing in the detector was changed after, and every result is reported.\n\n  default   run each workload in a temporary folder and score every file it\n            leaves with the shipped rule and model. No rights needed. The agent\n            never suspends without a flagged file, so zero flags means zero\n            suspensions; a flag is not yet a suspension.\n  --live N  Administrator. Hand the same workloads to benign_soak.py's harness\n            for N minutes inside the protected path with URDSAgent running.\n",
+ "totals": {
+  "files": 304,
+  "rule_flags": 24,
+  "model_flags": 6,
+  "workloads": 12,
+  "workloads_without_rule_flags": 10
+ },
+ "workloads": [
+  {
+   "key": "jpeg-export",
+   "what": "Pillow exports JPEG photographs",
+   "files": 8,
+   "error": "",
+   "by_ext": {
+    ".jpg": 8
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".jpg": 0
+   }
+  },
+  {
+   "key": "webp-export",
+   "what": "Pillow exports WebP images",
+   "files": 8,
+   "error": "",
+   "by_ext": {
+    ".webp": 8
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".webp": 0.127
+   }
+  },
+  {
+   "key": "tiff-lzw-export",
+   "what": "Pillow exports LZW TIFF scans",
+   "files": 8,
+   "error": "",
+   "by_ext": {
+    ".tif": 8
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".tif": 0.009
+   }
+  },
+  {
+   "key": "plot-report",
+   "what": "Matplotlib writes PNG, SVG and PDF figures",
+   "files": 18,
+   "error": "",
+   "by_ext": {
+    ".pdf": 6,
+    ".png": 6,
+    ".svg": 6
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".pdf": 0.014,
+    ".png": 0.001,
+    ".svg": 0
+   }
+  },
+  {
+   "key": "parquet-etl",
+   "what": "pandas writes Snappy and Zstandard Parquet",
+   "files": 8,
+   "error": "",
+   "by_ext": {
+    ".parquet": 8
+   },
+   "rule_flags": 4,
+   "model_flags": 4,
+   "rule_by_ext": {
+    ".parquet": 4
+   },
+   "model_by_ext": {
+    ".parquet": 4
+   },
+   "max_p": {
+    ".parquet": 0.992
+   }
+  },
+  {
+   "key": "numpy-arrays",
+   "what": "NumPy saves raw and compressed float arrays",
+   "files": 12,
+   "error": "",
+   "by_ext": {
+    ".npy": 6,
+    ".npz": 6
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".npy": 0.017,
+    ".npz": 0.001
+   }
+  },
+  {
+   "key": "sqlite-app",
+   "what": "SQLite application database under transactions",
+   "files": 1,
+   "error": "",
+   "by_ext": {
+    ".db": 1
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".db": 0.002
+   }
+  },
+  {
+   "key": "web-build",
+   "what": "Node writes JavaScript with gzip and Brotli copies",
+   "files": 60,
+   "error": "",
+   "by_ext": {
+    ".js": 20,
+    ".br": 20,
+    ".gz": 20
+   },
+   "rule_flags": 20,
+   "model_flags": 2,
+   "rule_by_ext": {
+    ".br": 20
+   },
+   "model_by_ext": {
+    ".br": 2
+   },
+   "max_p": {
+    ".js": 0,
+    ".br": 0.611,
+    ".gz": 0.001
+   }
+  },
+  {
+   "key": "log-rotate-gzip",
+   "what": "GNU gzip rotates logs in place",
+   "files": 20,
+   "error": "",
+   "by_ext": {
+    ".gz": 20
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".gz": 0.001
+   }
+  },
+  {
+   "key": "log-rotate-bzip2",
+   "what": "bzip2 rotates logs in place",
+   "files": 20,
+   "error": "",
+   "by_ext": {
+    ".bz2": 20
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".bz2": 0.049
+   }
+  },
+  {
+   "key": "java-compile",
+   "what": "javac compiles sixty classes",
+   "files": 120,
+   "error": "",
+   "by_ext": {
+    ".class": 60,
+    ".java": 60
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".class": 0.001,
+    ".java": 0
+   }
+  },
+  {
+   "key": "powershell-zip",
+   "what": "Compress-Archive zips a log folder",
+   "files": 21,
+   "error": "",
+   "by_ext": {
+    ".log": 20,
+    ".zip": 1
+   },
+   "rule_flags": 0,
+   "model_flags": 0,
+   "rule_by_ext": {},
+   "model_by_ext": {},
+   "max_p": {
+    ".log": 0,
+    ".zip": 0
+   }
+  }
+ ]
+}

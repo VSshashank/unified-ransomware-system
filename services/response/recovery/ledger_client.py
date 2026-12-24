@@ -40,6 +40,9 @@ HASH_KEYS = ("file_hash", "sha256", "hash")
 # covers it.
 GOOD_STATE_EVENT_TYPES = frozenset({"file_baseline", "file_recovered", "snapshot_created"})
 
+#: Blocks per request when reading one path's history.
+PAGE = 500
+
 
 class LedgerUnavailableError(RuntimeError):
     """The ledger service could not be reached or returned an error."""
@@ -95,36 +98,66 @@ class LedgerClient:
 
     # --------------------------------------------------------------------- reads
 
+    def _path_blocks(self, file_path: str) -> list[dict]:
+        """Every block about one path, oldest first. Paged: an attack can write
+        more events on a path than one page holds, and the baseline is behind them."""
+        blocks: list[dict] = []
+        offset = 0
+        while True:
+            page = self._request(
+                "GET",
+                "/ledger/blocks",
+                params={"file_path": file_path, "offset": offset, "limit": PAGE},
+            )
+            blocks.extend(page.get("blocks", []))
+            offset += PAGE
+            if offset >= page.get("total", 0):
+                return blocks
+
     def last_known_hash(self, file_path: str) -> Optional[dict]:
-        """Most recent hash recording this path in a state worth restoring *to*.
+        """The hash of this path in its last state worth restoring *to*.
 
         This is the reference value for recovery's integrity check. Returns None
         when no event ever carried a good-state hash for the path - in which case
         recovery can still restore the file, but cannot claim it verified it.
 
         Deliberately not "the most recent hash on this path": that one belongs to
-        whoever wrote the file last, which during an attack is the attacker. See
-        GOOD_STATE_EVENT_TYPES.
+        whoever wrote the file last, which during an attack is the attacker.
+        Three conditions, applied in chain order:
+
+          * the event type is in GOOD_STATE_EVENT_TYPES;
+          * nothing suspicious was recorded on the path before it. Once a verdict
+            other than benign exists, later baselines and snapshots may describe
+            what the attacker left, so they are ignored;
+          * a `file_recovered` hash counts only if that recovery itself verified,
+            and one that did re-opens the path.
         """
-        body = self._request(
-            "GET",
-            "/ledger/blocks",
-            params={"file_path": file_path, "newest_first": True, "limit": 100},
-        )
-        for block in body.get("blocks", []):
-            if block.get("event_type") not in GOOD_STATE_EVENT_TYPES:
-                continue
+        reference: Optional[dict] = None
+        under_attack = False
+        for block in self._path_blocks(file_path):
+            event_type = block.get("event_type")
             event_data = block.get("event_data") or {}
+            if event_type not in GOOD_STATE_EVENT_TYPES:
+                if str(event_data.get("verdict") or "").startswith("suspected"):
+                    under_attack = True
+                continue
+            if event_type == "file_recovered":
+                if event_data.get("integrity_verified") is not True:
+                    continue
+                under_attack = False
+            elif under_attack:
+                continue
             for key in HASH_KEYS:
                 value = event_data.get(key)
                 if isinstance(value, str) and value:
-                    return {
+                    reference = {
                         "file_hash": value,
                         "block_id": block["block_id"],
-                        "event_type": block["event_type"],
+                        "event_type": event_type,
                         "timestamp": block["timestamp"],
                     }
-        return None
+                    break
+        return reference
 
     def verify_chain(self) -> dict:
         return self._request("GET", "/ledger/verify")

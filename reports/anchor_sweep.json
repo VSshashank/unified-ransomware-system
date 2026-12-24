@@ -1,0 +1,838 @@
+{
+ "witness": "local process standing in for a second machine; network cost not included",
+ "sweeps": [
+  {
+   "chain_length": 40,
+   "interval": 1,
+   "in_place": {
+    "n": 20,
+    "chain_alone": 20,
+    "with_witness": 20
+   },
+   "structural": {
+    "n": 8,
+    "chain_alone": 0,
+    "with_witness": 7
+   },
+   "missed_with_witness": [
+    "append_forged_block@last"
+   ],
+   "cases": [
+    {
+     "shape": "edit_event_data",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "append_forged_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 1
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    }
+   ]
+  },
+  {
+   "chain_length": 40,
+   "interval": 8,
+   "in_place": {
+    "n": 20,
+    "chain_alone": 20,
+    "with_witness": 20
+   },
+   "structural": {
+    "n": 8,
+    "chain_alone": 0,
+    "with_witness": 7
+   },
+   "missed_with_witness": [
+    "append_forged_block@last"
+   ],
+   "cases": [
+    {
+     "shape": "edit_event_data",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "delete_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "append_forged_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 1
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 0,
+     "unanchored_tail_after": 0
+    }
+   ]
+  },
+  {
+   "chain_length": 44,
+   "interval": 8,
+   "in_place": {
+    "n": 20,
+    "chain_alone": 20,
+    "with_witness": 20
+   },
+   "structural": {
+    "n": 8,
+    "chain_alone": 0,
+    "with_witness": 4
+   },
+   "missed_with_witness": [
+    "delete_block@last",
+    "append_forged_block@last",
+    "truncate_tail@last",
+    "rechain_suffix@last"
+   ],
+   "cases": [
+    {
+     "shape": "edit_event_data",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_event_data",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_event_type",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_timestamp",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_current_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "edit_previous_hash",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "delete_block",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "delete_block",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "delete_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 3
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "first",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "middle",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "swap_payloads",
+     "position": "last",
+     "class": "in_place",
+     "chain_alone_detects": true,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "append_forged_block",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 5
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 0
+    },
+    {
+     "shape": "truncate_tail",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 3
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "first",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "middle",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": true,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    },
+    {
+     "shape": "rechain_suffix",
+     "position": "last",
+     "class": "structural",
+     "chain_alone_detects": false,
+     "with_witness_detects": false,
+     "unanchored_tail_before": 4,
+     "unanchored_tail_after": 4
+    }
+   ]
+  }
+ ],
+ "append_latency": {
+  "no_anchor": {
+   "median_ms": 9.26,
+   "p95_ms": 12.11,
+   "mean_ms": 11.42
+  },
+  "interval_8": {
+   "median_ms": 9.71,
+   "p95_ms": 18.89,
+   "mean_ms": 10.9
+  },
+  "interval_1": {
+   "median_ms": 23.43,
+   "p95_ms": 27.88,
+   "mean_ms": 24.25
+  }
+ }
+}

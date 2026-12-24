@@ -475,3 +475,66 @@ def test_tc04_a_real_detect_encrypt_recover_cycle_verifies(manager, ledger_clien
     assert result["files"][0]["expected_hash"] == clean_hash
     assert document.read_bytes() == clean
     assert ledger_client.verify_chain()["valid"] is True
+
+
+# ------------------------------------------------- where a reference hash may come from
+
+
+def _hash(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def test_an_unverified_restore_never_becomes_its_own_reference(manager, ledger_client, tmp_path):
+    """Restoring twice from a bad snapshot must not verify the second time.
+
+    `file_recovered` was accepted as a good state whether or not that recovery
+    had verified, so the first (correctly unverified) restore of ciphertext
+    supplied the hash the second one was then "verified" against.
+    """
+    document = tmp_path / "report.txt"
+    document.write_bytes(b"the original")
+    ledger_client.log_event("file_baseline", {"file_path": str(document), "file_hash": _hash(b"the original")})
+    document.write_bytes(b"CIPHERTEXT")
+    take_snapshot(Path(manager.snapshot_root), "late", document)
+
+    assert manager.recover("late", [str(document)])["integrity_verified"] is False
+    assert manager.recover("late", [str(document)])["integrity_verified"] is False
+
+
+@pytest.mark.parametrize("event_type", ["file_baseline", "snapshot_created"])
+def test_a_hash_recorded_after_a_suspicious_verdict_is_not_a_reference(
+    manager, ledger_client, tmp_path, event_type
+):
+    document = tmp_path / "report.txt"
+    ledger_client.log_event(
+        "file_event",
+        {"file_path": str(document), "file_hash": _hash(b"CIPHERTEXT"), "verdict": "suspected_encryption"},
+    )
+    ledger_client.log_event(event_type, {"file_path": str(document), "file_hash": _hash(b"CIPHERTEXT")})
+    document.write_bytes(b"CIPHERTEXT")
+    take_snapshot(Path(manager.snapshot_root), "late", document)
+
+    result = manager.recover("late", [str(document)])
+
+    assert result["files"][0]["restored"] is True
+    assert result["integrity_verified"] is False
+
+
+def test_the_clean_baseline_is_found_behind_a_long_attack(manager, ledger_client, tmp_path):
+    """More attack events than one page of the ledger must not hide the baseline."""
+    document = tmp_path / "report.txt"
+    document.write_bytes(b"the original")
+    take_snapshot(Path(manager.snapshot_root), "early", document)
+    ledger_client.log_event("file_baseline", {"file_path": str(document), "file_hash": _hash(b"the original")})
+    for i in range(120):
+        ledger_client.log_event(
+            "file_event",
+            {"file_path": str(document), "file_hash": _hash(b"%d" % i), "verdict": "suspected_encryption"},
+        )
+    document.write_bytes(b"CIPHERTEXT")
+
+    result = manager.recover("early", [str(document)])
+
+    assert result["integrity_verified"] is True
+    # A verified recovery re-opens the path: its hash is a reference again.
+    assert manager.recover("early", [str(document)])["integrity_verified"] is True

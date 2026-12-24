@@ -40,8 +40,10 @@ def _like_escape(value: str) -> str:
 
 
 class HashChainLedger:
-    def __init__(self, db_path: str = DEFAULT_DB_PATH) -> None:
+    def __init__(self, db_path: str = DEFAULT_DB_PATH, anchor=None) -> None:
         self.db_path = db_path
+        # Optional anchor.Anchor: commits the head to a witness off this host.
+        self.anchor = anchor
         self.conn = connect(db_path)
         # Appends read the tip and then insert. FastAPI runs sync endpoints in a
         # threadpool, so without this lock two concurrent logs could read the
@@ -85,6 +87,9 @@ class HashChainLedger:
             )
             self.conn.commit()
             block_id = cursor.lastrowid
+            if self.anchor is not None:
+                # Inside the lock so commitments leave in chain order.
+                self.anchor.on_block(block_id, current_hash)
 
         return {
             "block_id": block_id,
@@ -158,6 +163,16 @@ class HashChainLedger:
         }
 
     # -------------------------------------------------------------------- reads
+
+    def heads(self) -> dict[int, str]:
+        """{block_id: current_hash}, read through a fresh connection."""
+        reader = self.conn if self.db_path == ":memory:" else connect(self.db_path)
+        try:
+            return {row["id"]: row["current_hash"]
+                    for row in reader.execute("SELECT id, current_hash FROM blocks ORDER BY id")}
+        finally:
+            if reader is not self.conn:
+                reader.close()
 
     def count_blocks(self) -> int:
         return self.conn.execute("SELECT COUNT(*) AS n FROM blocks").fetchone()["n"]

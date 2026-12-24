@@ -1,0 +1,413 @@
+{
+  "_what_this_is": "The false-positive rate: suspensions per hour of ordinary work done by third-party tools inside the agent's protected path.",
+  "_what_this_does_not_show": "A rate over the whole corpus the build plan names. Six of its members are not installable or not drivable on this host and are listed under `not_installed`; this is a lower bound on the rate, measured over what could actually be run.",
+  "generated_at": "2026-12-24T16:19:08.920567Z",
+  "commit": "a61e7088406626fcabbe4ab0df8fa3690c938ab7",
+  "branch": "paper/icdsis-1455-revision",
+  "host": "Windows-11-10.0.26300-SP0",
+  "protected_path": "D:\\Unified_Ransomware_Project\\watched_files",
+  "ran_for_seconds": 911.8,
+  "ran_for_hours": 0.2533,
+  "cycles": 59,
+  "tools": {
+    "node": "C:\\nvm4w\\nodejs\\node.EXE",
+    "javac": "C:\\Program Files\\Common Files\\Oracle\\Java\\javapath\\javac.EXE",
+    "gzip": "C:\\Program Files\\Git\\usr\\bin\\gzip.exe",
+    "bzip2": "C:\\Program Files\\Git\\mingw64\\bin\\bzip2.exe"
+  },
+  "workloads": [
+    {
+      "key": "jpeg-export",
+      "what": "Pillow exports JPEG photographs",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 43.8,
+      "note": ""
+    },
+    {
+      "key": "webp-export",
+      "what": "Pillow exports WebP images",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 134.8,
+      "note": ""
+    },
+    {
+      "key": "tiff-lzw-export",
+      "what": "Pillow exports LZW TIFF scans",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 66.5,
+      "note": ""
+    },
+    {
+      "key": "plot-report",
+      "what": "Matplotlib writes PNG, SVG and PDF figures",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 97.9,
+      "note": ""
+    },
+    {
+      "key": "parquet-etl",
+      "what": "pandas writes Snappy and Zstandard Parquet",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 65.0,
+      "note": ""
+    },
+    {
+      "key": "numpy-arrays",
+      "what": "NumPy saves raw and compressed float arrays",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 24.8,
+      "note": ""
+    },
+    {
+      "key": "sqlite-app",
+      "what": "SQLite application database under transactions",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 26.4,
+      "note": ""
+    },
+    {
+      "key": "web-build",
+      "what": "Node writes JavaScript with gzip and Brotli copies",
+      "available": true,
+      "runs": 59,
+      "failures": 0,
+      "seconds": 164.3,
+      "note": ""
+    },
+    {
+      "key": "log-rotate-gzip",
+      "what": "GNU gzip rotates logs in place",
+      "available": true,
+      "runs": 58,
+      "failures": 0,
+      "seconds": 63.1,
+      "note": ""
+    },
+    {
+      "key": "log-rotate-bzip2",
+      "what": "bzip2 rotates logs in place",
+      "available": true,
+      "runs": 58,
+      "failures": 0,
+      "seconds": 69.0,
+      "note": ""
+    },
+    {
+      "key": "java-compile",
+      "what": "javac compiles sixty classes",
+      "available": true,
+      "runs": 58,
+      "failures": 0,
+      "seconds": 59.5,
+      "note": ""
+    },
+    {
+      "key": "powershell-zip",
+      "what": "Compress-Archive zips a log folder",
+      "available": true,
+      "runs": 58,
+      "failures": 0,
+      "seconds": 86.8,
+      "note": ""
+    }
+  ],
+  "not_installed": {},
+  "model_escalation": {
+    "enabled": false,
+    "reason": "MODEL_ESCALATION is not set"
+  },
+  "answer_key_size": 624,
+  "metrics": {
+    "workload_runs": 704,
+    "workload_failures": 0,
+    "false_positive_suspensions": 32,
+    "false_positives_per_hour": 126.337,
+    "flagged_file_events": 3493,
+    "flagged_events_per_hour": 13790.5,
+    "suspensions_of_other_software": 0,
+    "suspensions_by_entry_signal": {
+      "static_entropy": 32
+    },
+    "flagged_by_signal_and_kind": {
+      "static_entropy / .br": 2809,
+      "static_entropy / .parquet": 681,
+      "static_entropy / .bz2": 2,
+      "static_entropy / .webp": 1
+    },
+    "flagged_by_signal": {
+      "static_entropy": 3493
+    },
+    "ledger_blocks": 3837,
+    "chain_valid": true
+  },
+  "false_positives": [
+    {
+      "block": 2235371,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235425,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235491,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235561,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235631,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235695,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235763,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235831,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2235896,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236033,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236134,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236161,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236215,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236277,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236351,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236484,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236547,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236616,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236735,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    },
+    {
+      "block": 2236792,
+      "pid": 33744,
+      "parent_pid": 15448,
+      "image": "C:\\Users\\nikhi\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "decision": "resume",
+      "entry_signal": "static_entropy",
+      "booked": "wrote_in_workdir"
+    }
+  ],
+  "suspensions_of_other_software": [],
+  "flagged_sample": [
+    {
+      "block": 2235037,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_0.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235038,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_3.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235039,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_0.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235040,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_3.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235041,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_1.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235042,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_0.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235043,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_3.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235044,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_1.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235045,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_2.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    },
+    {
+      "block": 2235047,
+      "file": "D:\\Unified_Ransomware_Project\\watched_files\\benign_soak_a1deb237\\parquet-etl\\part_1.zstd.parquet",
+      "verdict": "suspected_encryption",
+      "signal": "static_entropy",
+      "reason": "entropy 7.99 >= 7.5; no recognised container header"
+    }
+  ],
+  "model_flagged_sample": []
+}
